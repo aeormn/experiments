@@ -5,7 +5,8 @@
  */
 
 import type { Head, Name } from './head';
-import { tone, type Knot, type Mesh, type Paint } from './mesh';
+import type { Face } from './face';
+import { blend, tone, type Knot, type Mesh, type Paint } from './mesh';
 import { add, clamp, curve, dot, lerp, mix, smooth, sub, unit, type V3 } from './vec';
 
 const RAD = Math.PI / 180;
@@ -25,13 +26,13 @@ class Hair {
       const d = unit(sub(p, head.middle));
       return [Math.atan2(d[0], d[2]) / RAD, Math.asin(d[1]) / RAD];
     };
-    const { receding: r } = face;
-    const peak = face.quirk(33);
+    const { receding: r, peak } = face;
+    const high = 1.5 + 2.5 * face.hairline;
     const up = ([a, e]: [number, number], by: number): [number, number] => [a, e + by];
     this.line = [
-      up([0, angles(head.at('hairC'))[1]], 14 * r - 4 * Math.max(0, peak)),
-      up(angles(head.at('h1')), 26 * r + 3 * peak),
-      up(angles(head.at('h2')), 20 * r + 4 * Math.max(0, peak)),
+      up([0, angles(head.at('hairC'))[1]], high + 14 * r + 2 - 7 * peak),
+      up(angles(head.at('h1')), high + 26 * r - 1 + 4 * peak),
+      up(angles(head.at('h2')), high + 20 * r + 3 * peak),
       up(angles(head.at('h3')), -4 + 5 * r),
       angles(mix(head.at('k3'), head.at('a1'), 0.55)),
       angles(add(head.at('a1'), [0.02, 0.1, 0.02])),
@@ -154,23 +155,23 @@ class Hair {
     }
     if (!tie) return;
     const end = points[points.length - 1];
-    this.mesh.lump(end, [width * 0.5, width * 0.4, width * 0.5], () => ({ color: this.face.trim, part: 'hair' }));
+    this.mesh.lump(end, [width * 0.5, width * 0.4, width * 0.5], () => ({ color: this.face.trimColor, part: 'hair' }));
     this.lock([end, add(end, [0, -0.2, 0.01])], width * 0.45, width * 0.4, { samples: 3, root: 1, wave: 0, outward: forward });
   }
 }
 
 export function hair(mesh: Mesh, head: Head): void {
   const { face } = head;
-  if (face.hair === 'shaved') return;
+  if (face.cut === 'shaved') return;
   const h = new Hair(mesh, head);
   const { wave } = h;
   const tight = face.texture === 3;
-  const thin = 1 - 0.35 * face.receding;
+  const thin = face.volume;
   const flat = (top: number, side: number) => (_: number, up: number) => lerp(side, top, smooth(0, 0.75, up)) * thin;
   const partSide = face.quirk(34) > 0 ? 1 : -1;
   const jitter = (i: number) => face.quirk(2600 + i);
 
-  switch (face.hair) {
+  switch (face.cut) {
     case 'cropped':
       h.cap(flat(tight ? 0.09 : 0.055, tight ? 0.055 : 0.03), 0.016 + 0.02 * wave);
       break;
@@ -268,7 +269,7 @@ export function hair(mesh: Mesh, head: Head): void {
             const free = 1 - smooth(-0.6, 0.05, p[1]);
             return unit(mix(h.outward(p), [side * 0.45, 0, t < 0.45 ? 0.9 : -0.9], free * 0.95));
           };
-          h.lock(path, width * (1 + 0.15 * facing), tight ? 0.055 : 0.06, { samples: 13, root: 0.5, tip: tight ? 0.55 : 0.3, outward });
+          h.lock(path, width * lerp(0.85, 1, thin) * (1 + 0.15 * facing), tight ? 0.055 : 0.06, { samples: 13, root: 0.5, tip: tight ? 0.55 : 0.3, outward });
         }
       }
       break;
@@ -304,7 +305,7 @@ export function hair(mesh: Mesh, head: Head): void {
         h.lock([between(0, 0.012), between(0.3, 0.05), between(0.65, 0.055), between(0.95, 0.06)], 0.125, 0.035, { samples: 6, root: 0.8, tip: 0.35, wave: wave * 0.3 });
       }
       const knot = add(at, to, 0.1);
-      mesh.lump(add(at, to, -0.01), [0.15, 0.1, 0.15], () => ({ color: face.trim, part: 'hair' }));
+      mesh.lump(add(at, to, -0.01), [0.15, 0.1, 0.15], () => ({ color: face.trimColor, part: 'hair' }));
       const size = face.male ? 0.2 : 0.29;
       mesh.lump(add(knot, to, size * 0.4), [size * 1.1, size, size * 1.05], (k) => h.paint(5000 + (k % 5)), (k) => 0.14 * face.quirk(2900 + k));
       break;
@@ -337,16 +338,25 @@ const PATCHES = [
 ].map((p) => p.split(' ') as Name[]);
 
 /** How much facial hair shadows the skin at a landmark. */
-export function stubble(head: Head): (name: Name) => number {
-  const growth = GROWTH[head.face.beard] ?? {};
-  const amount = head.face.beard === 'stubble' ? 0.62 : 1;
-  return (name) => Math.min(1, (growth[name]?.[0] ?? 0) * 30) * amount;
+export function stubble({ face }: Head): (name: Name) => number {
+  // A close shave still leaves a shadow where much would grow.
+  const growth = GROWTH[face.trim === 'none' ? 'stubble' : face.trim];
+  const amount = { none: 0.16, stubble: 0.75 }[face.trim] ?? 1.1;
+  return (name) => Math.min(1, (growth[name]?.[0] ?? 0) * 30) * Math.min(1, amount * (0.15 + face.growth.density)) * covers(face, name);
 }
+
+/** How much of a landmark the beard reaches, 0 to 1. The chin comes first, then the cheeks with the corner of the jaw. */
+const LAST: Partial<Record<Name, number>> = { k4: 0.6, k5: 0.6, k6: 0.6, a2: 0.6, j5: 0.6, j6: 0.3, j0: 0.2, j3: 0.15, j4: 0.15 };
+const covers = ({ growth: { density, reach } }: Face, name: Name): number => smooth(-0.25, 0.1, 0.6 * reach + 0.65 * density - (LAST[name] ?? 0));
 
 export function beard(mesh: Mesh, head: Head): void {
   const { face } = head;
-  if (face.beard === 'none' || face.beard === 'stubble') return;
-  const paint = (seed: number, shade = 1): Paint => ({ color: tone(face.hairColor, 0.96 + 0.1 * face.quirk(5200 + seed)), part: 'beard', vary: face.quirk(5400 + seed), shade });
+  // Too little growth leaves only stubble, whatever the trim.
+  if (face.trim === 'none' || face.trim === 'stubble' || face.growth.density < 0.12) return;
+  const paint = (seed: number, shade = 1): Paint => ({ color: tone(thin, 0.96 + 0.1 * face.quirk(5200 + seed)), part: 'beard', vary: face.quirk(5400 + seed), shade });
+  // Skin shows through a sparse beard.
+  const full = lerp(0.42, 1.18, face.growth.density);
+  const thin = blend(face.skin, face.beardColor, smooth(0.05, 0.5, face.growth.density) * 0.45 + 0.55);
   const outward = (p: V3): V3 => unit([p[0], 0, p[2] - 0.1]);
   const wave = [0, 0.4, 0.8, 1][face.texture];
   const lock = (path: V3[], width: number, thickness: number, seed: number, tip = 0.1) => {
@@ -359,17 +369,19 @@ export function beard(mesh: Mesh, head: Head): void {
     mesh.lock(knots, outward, (r, k) => paint(seed * 5 + (k === 0 || k === 3 ? 0 : 2) + (r >> 2), k > 1 ? 0.82 : 1));
   };
 
-  const growth = GROWTH[face.beard];
-  const bushy = 1 + 0.12 * face.texture;
+  const growth = GROWTH[face.trim];
+  const bushy = (1 + 0.12 * face.texture) * full;
   const grow = (name: Name, side: 1 | -1): V3 => {
     const p = head.at(name, side);
     const [out, down] = growth[name] ?? [0, 0];
     const away = unit([p[0], (p[1] + 0.75) * 0.35, p[2] - 0.25]);
-    return add(add(p, away, out * bushy), [0, -down * bushy, 0]);
+    return add(add(p, away, out * bushy * covers(face, name)), [0, -down * bushy * covers(face, name), 0]);
   };
-  if (face.beard !== 'moustache') {
+  if (face.trim !== 'moustache') {
     PATCHES.forEach((names, i) => {
-      if (names.filter((name) => growth[name]).length * 2 <= names.length) return;
+      const grows = (name: Name) => growth[name] !== undefined && covers(face, name) > 0.5;
+      // A patch that stretched to a bare corner of the jaw would stick out as a sliver.
+      if (names.filter(grows).length * 2 <= names.length || (names.includes('j5') && !grows('j5'))) return;
       for (const side of [1, -1] as const) {
         const corners = names.map((name) => grow(name, side));
         if (side === -1) corners.reverse();
@@ -382,22 +394,25 @@ export function beard(mesh: Mesh, head: Head): void {
   }
 
   // The moustache is its own pair of locks, so that the mouth stays readable.
-  const heavy = face.beard === 'moustache' ? 1.35 : 1;
+  const heavy = (face.trim === 'moustache' ? 1.35 : 1) * lerp(0.6, 1.15, face.growth.density);
   for (const side of [1, -1] as const) {
     const at = (name: Name) => head.at(name, side);
-    const out = face.beard === 'moustache' ? 0.03 : 0.055;
+    const out = face.trim === 'moustache' ? 0.03 : 0.055;
     lock([
       add(mix(at('sub'), at('lipT'), 0.5), [side * 0.012, 0, out]), add(mix(at('n7'), at('m1'), 0.62), [side * 0.02, 0, out + 0.012]),
-      add(at('m3'), [side * 0.02, 0.045, out]), add(at('m3'), [side * 0.07, face.beard === 'moustache' ? -0.12 : -0.05, out * 0.7]),
+      add(at('m3'), [side * 0.02, 0.045, out]), add(at('m3'), [side * 0.07, face.trim === 'moustache' ? -0.12 : -0.05, out * 0.7]),
     ], 0.05 * heavy, 0.034 * heavy, 60 + side, 0.12);
   }
 
   const chin = head.at('chinB');
-  if (face.beard === 'full' || face.beard === 'long') {
+  if (face.trim === 'full' || face.trim === 'long') {
     // One solid mass hangs from the jaw and narrows to a ragged edge.
-    const long = face.beard === 'long';
-    const rim = [grow('j4', -1), grow('j3', -1), grow('j1', -1), grow('chinT', 1), grow('j1', 1), grow('j3', 1), grow('j4', 1)];
-    const inner = [grow('j6', 1), grow('throat', 1), grow('j6', -1)];
+    const long = face.trim === 'long';
+    // Where no beard grows on the jaw, the mass gathers under the chin.
+    const jaw = (name: Name, side: 1 | -1) => mix(grow('j1', side), grow(name, side), covers(face, name));
+    const under = (side: 1 | -1) => mix(grow('throat', 1), grow('j6', side), covers(face, 'j6'));
+    const rim = [jaw('j4', -1), jaw('j3', -1), grow('j1', -1), grow('chinT', 1), grow('j1', 1), jaw('j3', 1), jaw('j4', 1)];
+    const inner = [under(1), grow('throat', 1), under(-1)];
     const length = (long ? 0.86 + 0.12 * face.quirk(41) : 0.34) * bushy;
     const pivot: V3 = [0, 0, chin[2] - (long ? 0.12 : 0.2)];
     const row = (t: number, narrow: number, ragged: number): V3[] =>
@@ -414,7 +429,7 @@ export function beard(mesh: Mesh, head: Head): void {
     mesh.loft(rows.map((r) => [...r].reverse()), (r, k) => paint(80 + r * 10 + k));
     mesh.polygon([...rows[rows.length - 1]].reverse(), paint(79, 0.7));
   }
-  if (face.beard === 'chin beard') {
-    lock([add(chin, [0, 0.02, 0.07]), add(chin, [0, -0.14, 0.06]), add(chin, [0, -0.36, 0.02])], 0.12, 0.07, 95);
+  if (face.trim === 'chin beard') {
+    lock([add(chin, [0, 0.02, 0.07]), add(chin, [0, -0.14, 0.06]), add(chin, [0, -0.36, 0.02])], 0.12 * full, 0.07 * full, 95);
   }
 }

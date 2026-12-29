@@ -259,10 +259,10 @@ export function skin(mesh: Mesh, head: Head, grown: (name: Name) => number): voi
       const [blush, shade] = TONES[kind];
       const lip = kind === 'upperLip' || kind === 'lowerLip';
       let color = lip ? face.lips : face.skin;
-      if (face.freckles && ['cheek', 'nose', 'forehead'].includes(kind)) color = darken(color, [0.985, 0.965, 0.95], face.freckles);
-      if (kind === 'scalp') color = blend(color, face.hairColor, face.hair === 'shaved' ? 0.2 * (1 - face.receding * 0.6) : 0.75);
-      if (!lip) color = blend(color, face.hairColor, 0.55 * (points.reduce((sum, name) => sum + grown(name), 0) / points.length));
-      const paint: Paint = { color, part: kind === 'scalp' && face.hair === 'shaved' ? 'head' : part, blush: blush * face.blush, shade, vary: face.quirk(100 + i * 2 + (side > 0 ? 0 : 1)) };
+      if (['cheek', 'nose', 'forehead'].includes(kind)) color = darken(color, [0.985, 0.965, 0.95], face.freckles.amount * face.freckles.contrast);
+      if (kind === 'scalp') color = blend(color, face.hairColor, face.cut === 'shaved' ? 0.2 * (1 - face.receding * 0.6) : 0.75);
+      if (!lip) color = blend(color, face.beardColor, 0.55 * (points.reduce((sum, name) => sum + grown(name), 0) / points.length));
+      const paint: Paint = { color, part: kind === 'scalp' && face.cut === 'shaved' ? 'head' : part, blush: blush * face.blush, shade, vary: face.quirk(100 + i * 2 + (side > 0 ? 0 : 1)) };
       mesh.polygon(corners, paint);
     }
   });
@@ -275,9 +275,10 @@ const darken = (c: Rgb, by: Rgb, amount: number): Rgb => [c[0] * by[0] ** amount
 /** Small diamonds over the cheeks and nose, larger and fewer than real ones. */
 function freckles(mesh: Mesh, head: Head): void {
   const { face } = head;
-  if (!face.freckles) return;
+  const { amount, contrast } = face.freckles;
+  if (!amount) return;
   const areas: Name[][] = [['n6', 'k1', 'u1'], ['k1', 'u2', 'u1'], ['k1', 'k2', 'u2'], ['k4', 'k5', 'k1'], ['n5', 'n6', 'u1'], ['n8', 'n5', 'n2']];
-  const count = Math.round(2 + 2 * face.freckles);
+  const count = Math.round(1 + 3 * amount);
   areas.forEach((area, i) => {
     for (const side of [1, -1] as const) {
       const [a, b, c] = area.map((name) => head.at(name, side));
@@ -292,7 +293,7 @@ function freckles(mesh: Mesh, head: Head): void {
         const u = unit(cross([0, 1, 0], out));
         const w = cross(out, u);
         mesh.polygon([add(center, u, -size), add(center, w, -size), add(center, u, size), add(center, w, size)], {
-          color: darken(face.skin, [0.74, 0.62, 0.55], 1), part: 'skin',
+          color: darken(face.skin, [0.74, 0.62, 0.55], contrast), part: 'skin',
         });
       }
     }
@@ -466,5 +467,5 @@ export function bust(mesh: Mesh, head: Head): void {
   }));
   const [y, z, w, d] = collar;
   const fold = [ring([y - 0.05, z, w, d], -0.05, 0.2), ring([y + 0.08, z, w, d], -0.01, 0.2), ring([y + 0.085, z, w, d], 0.06, 0.2), ring([y - 0.05, z, w, d], 0.14, 0.2)];
-  mesh.loft(outside(fold), (r, k) => ({ color: face.trim, part: 'build', vary: noise(9, r * 20 + k), shade: r === 0 ? 0.6 : 1 }));
+  mesh.loft(outside(fold), (r, k) => ({ color: face.trimColor, part: 'build', vary: noise(9, r * 20 + k), shade: r === 0 ? 0.6 : 1 }));
 }

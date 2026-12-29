@@ -78,7 +78,7 @@ h1, h2 { margin: 0; font: 400 25px/1.15 'Iowan Old Style', Palatino, 'Palatino L
 #note { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; min-height: 2.8em; font-size: 14px; color: var(--quiet); }
 #about { margin: 0; min-width: 0; }
 #note label { flex: none; display: flex; align-items: center; gap: 7px; cursor: pointer; }
-#groups { display: grid; grid-template-columns: repeat(5, auto); border-bottom: 1px solid var(--line); }
+#groups { display: grid; grid-template-columns: repeat(6, auto); border-bottom: 1px solid var(--line); }
 #groups button { padding: 8px 4px; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--quiet); margin-bottom: -1px; }
 #groups button[aria-pressed='true'] { color: var(--ink); border-color: var(--warm); }
 #traits { display: flex; gap: 4px; }
@@ -93,6 +93,7 @@ h1, h2 { margin: 0; font: 400 25px/1.15 'Iowan Old Style', Palatino, 'Palatino L
 #options button[aria-pressed='true'] { color: var(--ink); border-color: var(--warm); }
 #options canvas { display: block; width: 100%; aspect-ratio: 1; margin-bottom: 4px; background: #2a2d34; border-radius: 2px; }
 #options span { display: block; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+#remark { margin: 0; flex: 1; min-width: 0; padding-left: 10px; font-size: 13px; line-height: 1.2; color: var(--quiet); }
 #slider { display: grid; grid-template-columns: auto 1fr 3em; gap: 10px; align-items: center; min-height: 26px; color: var(--quiet); }
 #slider input { width: 100%; margin: 0; }
 #slider output { text-align: right; font-variant-numeric: tabular-nums; }
@@ -129,7 +130,7 @@ footer { display: flex; gap: 6px; }
 @media (max-height: 779px) and (min-width: 761px) {
   #person { grid-template-columns: minmax(0, 1fr) 380px; }
   #panel { gap: 10px; padding: 14px 20px; }
-  #traits button { padding-inline: 8px; }
+  #traits button { padding-inline: 6px; }
   #who { min-height: 0; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #editor { gap: 10px; }
   [data-mode='genes'] #options { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
@@ -183,6 +184,9 @@ footer { display: flex; gap: 6px; }
   #same { margin-right: 0; }
 }
 @media (max-width: 380px) {
+  #tools { height: 38px; }
+  #tools button { padding-inline: 8px; font-size: 14px; }
+  #remark { font-size: 12px; line-height: 1.1; padding-left: 6px; }
   #traits button { padding-inline: 4px; }
   #panel footer { gap: 4px; }
   #panel footer button { padding-inline: 2px; font-size: 13px; }

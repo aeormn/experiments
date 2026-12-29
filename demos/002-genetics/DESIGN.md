@@ -59,8 +59,7 @@ A dynasty simulator belongs in its own experiment.
 
 ## Known weaknesses
 
-- Changing one copy of a shape often changes little, and a grandparent's shape rarely
-  returns whole. Stronger dominance should help both.
+- Changing one copy of a shape can still change little, when the other copy is stronger.
 - Coloring is easier to trace than the shape of the face.
 - The bars of the weak genes have no names until they are chosen.
 - On the smallest phones the portrait is small beside the genes.

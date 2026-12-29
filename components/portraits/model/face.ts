@@ -1,10 +1,10 @@
-/** What a person looks like: traits turned into measurements and colors. */
+/** What a person looks like: a body and a life turned into measurements and colors. */
 
-import type { Person } from '../person';
+import { variantOf, type Person } from '../person';
 import { noise } from '../rng';
-import { FACE_TRAITS, trait, type Measure, type Measures, type Rgb, type TraitId } from '../traits';
+import { DYES, FACE_TRAITS, LIFE, type Measure, type Measures, type Rgb } from '../traits';
 import { blend, tone } from './mesh';
-import { clamp, smooth } from './vec';
+import { clamp, lerp, smooth } from './vec';
 
 export interface Face {
   male: boolean;
@@ -14,18 +14,27 @@ export interface Face {
   skin: Rgb;
   lips: Rgb;
   hairColor: Rgb;
+  beardColor: Rgb;
   browColor: Rgb;
   eyeColor: Rgb;
   cloth: Rgb;
-  trim: Rgb;
+  trimColor: Rgb;
   blush: number;
-  freckles: number;
+  /** How many, and how much darker than the skin. */
+  freckles: { amount: number; contrast: number };
   /** 0 is straight, 1 wavy, 2 curly and 3 coily. */
   texture: number;
-  hair: string;
-  beard: string;
+  /** How much room hair takes, where 1 is usual. */
+  volume: number;
+  cut: string;
   /** How far the hairline has moved back, 0 to 1. */
   receding: number;
+  /** The hairline without any loss: from low to high, -1 to 1, and from straight to peaked, 0 to 1. */
+  hairline: number;
+  peak: number;
+  trim: string;
+  /** What grows, whatever the trim, 0 to 1. */
+  growth: { density: number; reach: number };
   scar: { kind: string; severity: number };
   m(measure: Measure): number;
   /** A small personal irregularity, -1 to 1. */
@@ -65,7 +74,7 @@ const CLOTHS: readonly (readonly [Rgb, Rgb])[] = [
 ];
 
 /** The face at rest. Slight, so that it reads as temper and not as acting. */
-const EXPRESSIONS: Record<Person['expression'], Measures> = {
+const EXPRESSIONS: Record<Person['life']['expression'], Measures> = {
   calm: {},
   wary: { eyeOpen: -0.5, browTilt: 0.45, browHeight: -0.2, mouthCurve: -0.2 },
   stern: { browTilt: 0.7, browHeight: -0.35, mouthCurve: -0.5, upperLip: -0.2 },
@@ -75,69 +84,63 @@ const EXPRESSIONS: Record<Person['expression'], Measures> = {
   sad: { browTilt: -0.85, eyeHood: 0.3, mouthCurve: -0.5 },
 };
 
-export function faceOf(person: Person): Face {
-  const { traits, born, seed, male } = person;
+export function faceOf({ body, life }: Person): Face {
+  const { male, seed } = life;
   const quirk = (i: number) => noise(seed, i);
-  const name = (id: TraitId) => trait(id).variants[traits[id].v].name;
-  const color = (id: 'eyeColor' | 'hairColor') => (traits[id].v === 0 ? born[id] : trait(id).variants[traits[id].v].color!);
 
   const measures: Measures = {};
-  const apply = (shape: Measures, strength: number) => {
-    for (const [key, value] of Object.entries(shape) as [Measure, number][]) {
-      measures[key] = (measures[key] ?? 0) + value * strength;
-    }
+  const apply = (shape: Measures, strength = 1) => {
+    for (const [key, value] of Object.entries(shape) as [Measure, number][]) measures[key] = (measures[key] ?? 0) + value * strength;
   };
-  for (const id of FACE_TRAITS) apply(traits[id].v === 0 ? born.shapes[id] : trait(id).variants[traits[id].v].shape, traits[id].s);
-  apply(trait('brokenNose').variants[traits.brokenNose.v].shape, traits.brokenNose.s);
-  for (const id of ['frame', 'weight'] as const) {
-    const [low, high] = trait(id).ends!;
-    const along = traits[id].s * 2 - 1;
-    apply(along < 0 ? low : high, Math.abs(along));
-  }
-  apply(EXPRESSIONS[person.expression], 1);
+  for (const id of FACE_TRAITS) apply(body.shapes[id]);
+  apply(body.years);
+  apply(variantOf(life, 'brokenNose').shape, life.brokenNose.s);
+  const weight = life.weight.s * 2 - 1;
+  apply(LIFE.weight.ends[weight < 0 ? 0 : 1], Math.abs(weight));
+  apply(EXPRESSIONS[life.expression]);
 
-  const years = traits.age.s;
+  const years = life.age.s;
   const old = smooth(32, 82, years);
   const young = 1 - smooth(17, 27, years);
-  apply({ cheekFull: 0.7, jawWidth: -0.35, browRidge: -0.3, eyeOpen: 0.25, browThick: -0.1 }, young);
-  apply(
-    { age: 1, eyeHood: 0.75, upperLip: -0.8, lowerLip: -0.5, noseLength: 0.4, tipDroop: 0.35, earSize: 0.7, earLobe: 0.7, cheekFull: -0.7, eyeDepth: 0.5, mouthCurve: -0.3 },
-    old,
-  );
 
   // Skin
-  const condition = name('condition');
-  const amount = traits.condition.s;
+  const condition = variantOf(life, 'condition').name;
+  const amount = life.condition.s;
   const weathered = condition === 'weathered' ? amount : 0;
   // Years outdoors tan the skin, which shows most when it is fair.
-  const melanin = melaninAt(traits.skinTone.s) + 0.075 * weathered;
-  let skin = skinOf(melanin, traits.undertone.s * 2 - 1);
+  const melanin = melaninAt(body.tone) + 0.075 * weathered;
+  let skin = skinOf(melanin, body.undertone * 2 - 1);
   if (condition === 'sallow') {
     const grey = (skin[0] + skin[1] + skin[2]) / 3;
     skin = blend(skin, [grey * 1.08, grey * 1.03, grey * 0.78], 0.32 * amount);
   }
   const lips = tone(blend(skin, [0.62, 0.2, 0.18], (male ? 0.24 : 0.38) * (1 - 0.45 * old)), 0.93);
 
-  // Hair turns grey from the late thirties, sooner for some.
-  const start = 44 + 12 * born.greying;
-  const grey = smooth(start, start + 30, years);
-  const base = color('hairColor');
+  // Hair. Beards turn grey a little sooner, and brows later. Dye covers all but the brows.
+  const { grey } = body.hair;
   const white: Rgb = [0.74, 0.72, 0.69];
-  const hairColor = blend(base, white, grey * 0.92);
+  const dye = DYES[variantOf(life, 'dye').name];
+  const worn = (color: Rgb) => (dye ? blend(color, dye, 0.9) : color);
 
   const [cloth, trim] = CLOTHS[Math.floor((quirk(31) * 0.5 + 0.5) * 0.999 * CLOTHS.length)];
   return {
-    male, years, lined: years + 14 * weathered, skin, lips, hairColor, cloth, trim, quirk,
-    browColor: blend(tone(blend(base, white, grey * 0.6), 0.74), [0.12, 0.08, 0.07], 0.25 * (1 - grey)),
-    eyeColor: color('eyeColor'),
+    male, years, lined: years + 14 * weathered, skin, lips, cloth, trimColor: trim, quirk,
+    hairColor: worn(blend(body.hair.color, white, grey * 0.92)),
+    beardColor: worn(blend(body.beard.color, white, Math.min(1, grey * 1.2) * 0.92)),
+    browColor: blend(tone(blend(body.hair.color, white, grey * 0.6), 0.74), [0.12, 0.08, 0.07], 0.25 * (1 - grey)),
+    eyeColor: body.eyeColor,
     // Melanin lies above the blood and hides it.
     blush: (condition === 'flushed' ? 0.8 + 1.1 * amount : condition === 'sallow' ? 0.15 : 0.35 + 0.15 * young + 0.35 * weathered) * Math.exp(-1.5 * melanin),
-    freckles: name('freckles') === 'freckled' ? traits.freckles.s : 0,
-    texture: traits.hairTexture.v,
-    hair: name('hair'),
-    beard: male ? name('beard') : 'none',
-    receding: clamp((male ? 0.9 : 0.25) * smooth(28, 72, years) * (0.62 + 0.6 * born.balding)),
-    scar: { kind: name('scar'), severity: traits.scar.s },
+    freckles: body.freckles,
+    texture: body.hair.texture,
+    volume: lerp(0.72, 1.28, body.hair.thickness) * (1 - 0.35 * body.hair.loss),
+    cut: variantOf(life, 'cut').name,
+    receding: body.hair.loss,
+    hairline: body.hair.line,
+    peak: body.hair.peak,
+    trim: male ? variantOf(life, 'trim').name : 'none',
+    growth: body.beard,
+    scar: { kind: variantOf(life, 'scar').name, severity: life.scar.s },
     // Cheeks sink only so far before the jaw folds in on itself, and full cheeks
     // leave less room for fat before they come to a point.
     m: (measure) => clamp(measures[measure] ?? 0, measure === 'cheekFull' ? -1.5 : -2.6, measure === 'cheekFull' ? 1.9 - Math.max(0, measures.fat ?? 0) : 2.6),

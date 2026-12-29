@@ -5,20 +5,17 @@ and the [genetics sim](../../demos/002-genetics/DESIGN.md) both use it, and a
 strategy game might one day. The rules for components are in the
 [main design document](../../DESIGN.md).
 
-**Status, 2026-12-29:** the code is here and works as it did before the move. Points
-marked *(new)* are not built yet.
+**Status, 2026-12-29:** everything below is built, except what is marked *(later)*.
 
 ## Order of work
 
-1. Make a character a genome and a life, with expression by sex and age, hair apart
-   from style, and the new dominance.
-2. Split the demos. The genetics sim starts as a draft.
-3. Give the editor saved images and the first attire.
-4. Connect the two with **See their children** and **Open in editor**.
+1. Split the demos. The genetics sim starts as a draft.
+2. Give the editor saved images and the first attire.
+3. Connect the two with **See their children** and **Open in editor**.
 
 ## What belongs here
 
-- The character: its genome, its life, and how to store both as text.
+- The character: its genome, its life, and how to store both as text *(later)*.
 - Genetics: inheritance, ancestries, and what each gene does.
 - Expression, geometry, light and drawing.
 
@@ -39,17 +36,17 @@ scar should feel like part of someone's history, not a sticker.
 The look came from an earlier Rust version. Its painterly style was left out for
 now. The geometry and code here are new.
 
-## A character has two parts *(new)*
+## A character has two parts
 
     genome -> expressed for a sex and an age -> life on top -> geometry -> picture
 
 | Part | Contains | Inherited |
 |---|---|---|
 | **Genome** | Shape of the face, frame, coloring, freckles, and how hair and beard grow | Yes |
-| **Life** | Sex, age, weight, skin condition, injuries, hairstyle, beard trim, dye, attire, expression, small asymmetries | No |
+| **Life** | Sex, age, weight, skin condition, injuries, hairstyle, beard trim, dye, attire *(later)*, expression, small asymmetries | No |
 
 There is no third layer. Changing an inherited feature changes the genome, so what
-you see is what children can inherit. Today a look can still be laid over the genes.
+you see is what children can inherit.
 
 Both demos exchange exactly these two parts, so nothing needs converting.
 
@@ -63,8 +60,7 @@ Realism wins over convenience, but not to an extreme.
 - **Linked effects stay linked.** Red hair brings freckles and slightly fairer skin.
   Nothing rewrites other genes to hide that.
 - **Effects fade, they don't switch off.** Dark skin makes freckles faint. Their
-  genes remain, and they return if the skin gets lighter. *(new: today they vanish on
-  skin that is still quite light)*
+  genes remain, and they return if the skin gets lighter.
 - What genes can't do, such as green hair, is dye or paint, and belongs to life.
 
 ## Genes
@@ -80,26 +76,28 @@ Realism wins over convenience, but not to an extreme.
   children of dark and fair parents usually fall in between. Mutation is rare.
 - **The shuffle depends only on a seed.** Editing one gene of a parent changes only
   the descendants who inherited it.
-- **Red hair takes two copies.** One copy could still give a red beard under brown
-  hair. *(new)*
+- **Red hair takes two copies.** One copy gives a reddish beard under brown
+  hair.
 - **An ancestry is how common each version of a gene is.** The peoples are invented
   and not shown.
 
-**Dominance** *(new)*. Two different versions of a shape mix, but one can win. Today
-none does: the stronger usually shows about 59%, and half of all pairs are nearly
-even. So changing one copy does little, and a grandparent's shape rarely returns.
+**Dominance.** Two different versions of a shape mix, but one can win.
 
-- Aim for the stronger one to show about 71% in a typical pair, and at least 80% in
-  about a third of pairs. The rest still mix. At 81%, families would read more
-  easily, but children would seem to pick one parent's nose.
-- Choose by design which shapes win, where it is now arbitrary. Bold shapes usually
-  do, but not always, or families would grow bolder every generation. A few striking
-  ones are recessive, so that they can skip a generation.
+- The stronger one shows about 71% in a typical pair, and at least 80% in a quarter of
+  pairs. The rest still mix. At 81%, families would read more easily, but children
+  would seem to pick one parent's nose.
+- The order of the shapes in [traits.ts](traits.ts) decides which wins. Bold shapes
+  usually do. A few striking ones, such as the hooked nose and the jutting jaw, are
+  near the end, so that they can skip a generation.
+- Measured on 600 families: two thirds of a child's clear features match a parent, up
+  from 56% when no shape was meant to win. A grandparent's shape skips a generation as
+  often as before, about once a child. After ten generations faces are as bold as in
+  the first, and about a fifth less different from each other.
 
-## Expression *(new)*
+## Expression
 
 The same genes give different results depending on sex and age. Each feature has its
-own timeline, where aging is now one general effect applied later.
+own timeline.
 
 | Stage | What begins to show |
 |---|---|
@@ -115,19 +113,20 @@ own timeline, where aging is now one general effect applied later.
   a mother can pass on her father's heavy beard.
 - **Genes set how early hair greys or falls out,** with a little chance from life, so
   that brothers differ.
-- Children also need a head of their own, with a larger skull, a shorter face and a
-  smaller jaw. That comes later, but the model should be ready for it.
+- Children *(later)* also need a head of their own, with a larger skull, a shorter face and a
+  smaller jaw. The timelines already start in childhood.
 
-## Hair *(new)*
+## Hair
 
-What grows is genetic. What is done with it is life. The two are mixed today.
+What grows is genetic. What is done with it is life.
 
 | | Genes | Life |
 |---|---|---|
 | **Hair** | Texture, color, thickness, hairline, loss, greying | Length and cut, dye |
 | **Beard** | How dense it is, where it grows, when it starts | Trim |
 
-Growth limits style: a full beard on sparse growth looks thin.
+Growth limits style: a full beard on sparse growth covers only the chin, and one on a
+man of 18 hardly shows. Beards start at the chin and reach the cheeks last.
 
 ## Skin and marks
 
@@ -170,13 +169,14 @@ saves to protect could only add them at the end.
 
 ## Working on it
 
-- [traits.ts](traits.ts): shapes, colors, how common they are, and ancestries. Start
-  here.
+- [traits.ts](traits.ts): shapes, scales, what life can do, and ancestries. Start here.
 - [genetics.ts](genetics.ts): genomes, children and mutation. It knows nothing about
   faces.
 - [genes.ts](genes.ts): what each gene does, and the genomes of strangers.
-- [person.ts](person.ts): giving people a life, comparing and rerolling them.
-- [face.ts](model/face.ts): turns a person into measurements and colors.
+- [body.ts](body.ts): how genes show in a man or a woman of some age.
+- [change.ts](change.ts): changes to a genome by what shows, for friendly controls.
+- [person.ts](person.ts): characters and their lives, and comparing people.
+- [face.ts](model/face.ts): turns a body and a life into measurements and colors.
 - [head.ts](model/head.ts): landmarks, facets and what each measurement moves.
 - [hair.ts](model/hair.ts), [marks.ts](model/marks.ts): hair and beards; scars and age
   lines.

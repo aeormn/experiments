@@ -10,6 +10,8 @@ in the [main design document](../../DESIGN.md).
 **Status, 2026-12-29:** the published version still holds the editor and the genetics
 together, and opens on a family. The family and the genes move to the
 [genetics sim](../002-genetics/DESIGN.md). They stay here until it is ready to publish.
+The **Look** panel already edits the genome, and **Genes** shows the same changes copy
+by copy.
 
 ## The experience
 
@@ -22,27 +24,29 @@ together, and opens on a family. The family and the genes move to the
 - Randomize a feature or the person. A locked feature survives both.
 - Undo steps back one change. The address holds the character.
 
-## Planned
+## The controls
 
-**It edits the genome without mentioning genes.** It is the friendly way to do what
+**The Look panel edits the genome without mentioning genes.** It is the friendly way to do what
 the genetics sim shows in full. The controls speak of features, such as a hooked nose.
 
 - **Choosing a shape sets both copies** of its gene, so children reliably inherit it.
   Untouched features keep what they hide.
-- **Strength moves the weak genes** behind a shape. By calculation they reach nearly
-  the whole range of today's slider, except for the softer brow and jaw of women.
-- **Fine-tuning** offers the weak genes one by one, such as the height of the bridge.
-- **Side effects are shown, not hidden.** The pictures include them, and a short text
-  or tooltip explains them. A control that does little, such as freckles on very dark
+- **Strength moves the weak genes** behind a shape. They reach from
+  barely visible to well beyond the design.
+- **Fine-tuning** *(later)* offers the weak genes one by one, such as the height of the bridge.
+- **Side effects are shown, not hidden.** The pictures include them. A control that does little, such as freckles on very dark
   skin, stays available and says why.
 - **Nothing is called "natural".** A generated nose is a mix, so the closest shape is
-  marked only when it is clear. Each feature can return to the face you started with.
+  marked only when it is clear. Later, each feature can
+  return to the face you started with.
 - **Genes that don't show yet,** such as hair loss at 20, are pictured at an age when
   they do.
 
 The groups separate what grows from what is done with it: **Shape, Features, Skin** and
 **Hair** are genes. **Life** holds age, weight, condition and injuries. **Style** holds
 the haircut, beard trim and dye, and later attire.
+
+## Planned
 
 **Save as an image.** The file can also contain the character, so that dropping it back
 restores them. Many sites remove such data, so the link stays the reliable way.

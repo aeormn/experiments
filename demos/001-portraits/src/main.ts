@@ -6,11 +6,12 @@ import { blocksOf, drawMap, levelOf, ORIGINS, readBlock, shapeName, SIDES, strip
 import { decode, encode } from './link';
 import { skinTone } from '../../../components/portraits/model/face';
 import type { Part } from '../../../components/portraits/model/mesh';
-import { isRed, motherShows } from '../../../components/portraits/genes';
-import { GENES, VERSIONS, writeGenome } from '../../../components/portraits/genetics';
-import { likeness, reroll, type Choice, type Person } from '../../../components/portraits/person';
+import { mainShape, nearestLook, rerollGenes, setAmount, setLook, setShape, setStrength, strengthOf } from '../../../components/portraits/change';
+import { amountOf, isRed, motherShows } from '../../../components/portraits/genes';
+import { GENES, VERSIONS, writeGenome, type GeneEdits } from '../../../components/portraits/genetics';
+import { likeness, personOf, relive, rerollLife, variantOf, type Choice, type Choices, type Person } from '../../../components/portraits/person';
 import { DEFAULT_YAW, PORTRAIT, Studio, type Sitter, type View } from '../../../components/portraits/render';
-import { FACE_TRAITS, NATURAL, trait, type TraitId } from '../../../components/portraits/traits';
+import { designs, FACE_TRAITS, isInherited, isShape, scale, trait, type GeneTrait, type LifeTrait, type TraitId } from '../../../components/portraits/traits';
 
 const view = (center: View['center'], reach: number, yaw = DEFAULT_YAW): View => ({ center, reach, yaw });
 const HEADSHOT = view([0, 0, 0], 1.5);
@@ -59,10 +60,12 @@ const GROUPS: readonly { title: string; topics: readonly Topic[] }[] = [
   {
     title: 'Hair',
     topics: [
-      topic('hair', 'Style', WHOLE, 'hairstyle'),
-      topic('hairTexture', 'Texture', WHOLE, 'hair texture'),
       topic('hairColor', 'Color', WHOLE, 'hair color'),
-      topic('beard', 'Beard', view([0, -0.6, 0.35], 1.15)),
+      topic('hairTexture', 'Texture', WHOLE, 'hair texture'),
+      topic('hairline', 'Line', view([0, 0.3, 0.2], 1.1), 'hairline'),
+      topic('hairLoss', 'Loss', view([0, 0.3, 0.2], 1.1), 'hair loss'),
+      topic('greying', 'Grey', WHOLE, 'greying'),
+      topic('beardGrowth', 'Beard', view([0, -0.6, 0.35], 1.15), 'beard growth'),
     ],
   },
   {
@@ -75,23 +78,48 @@ const GROUPS: readonly { title: string; topics: readonly Topic[] }[] = [
       topic('brokenNose', 'Nose', view([0, -0.24, 0.6], 0.66), 'broken nose'),
     ],
   },
+  {
+    title: 'Style',
+    topics: [
+      topic('cut', 'Haircut', WHOLE),
+      topic('trim', 'Beard', view([0, -0.6, 0.35], 1.15), 'beard trim'),
+      topic('dye', 'Dye', WHOLE),
+    ],
+  },
 ];
 const TOPICS = new Map(GROUPS.flatMap(({ topics }) => topics).map((t) => [t.id, t]));
 const groupOf = (id: TraitId) => GROUPS.find(({ topics }) => topics.some((t) => t.id === id))!;
-const topicOf = (part: Part): Topic => TOPICS.get(part === 'skin' ? 'freckles' : part === 'build' ? 'frame' : part)!;
+const WORN: Partial<Record<Part, TraitId>> = { skin: 'freckles', build: 'frame', hair: 'cut', beard: 'trim' };
+const topicOf = (part: Part): Topic => TOPICS.get(WORN[part] ?? (part as TraitId))!;
 /** The part of the face that shows a feature. */
-const partOf = (id: TraitId): Part | null => (id === 'frame' ? 'build' : id === 'eyeColor' ? 'eyes' : id === 'hairColor' || id === 'hairTexture' ? 'hair' : id === 'freckles' ? 'skin' : SHAPES.has(id) ? (id as Part) : null);
-const available = (id: TraitId, male: boolean) => id !== 'beard' || male;
+const PLACE: Partial<Record<TraitId, Part>> = {
+  frame: 'build', eyeColor: 'eyes', hairColor: 'hair', hairTexture: 'hair', hairline: 'hair', hairLoss: 'hair', greying: 'hair', beardGrowth: 'beard', freckles: 'skin',
+};
+const partOf = (id: GeneTrait): Part | null => PLACE[id] ?? (isShape(id) ? id : null);
+/** Women carry genes for a beard, but only the genome shows them. */
+const available = (id: TraitId, male: boolean, inGenes: boolean) => male || (id !== 'trim' && (inGenes || id !== 'beardGrowth'));
 
 /** The family a first visit opens on. */
-const OPENING = 9;
-/** Muted features are shown clearly in the options, or they would all look alike. */
-const CLEAR = 0.85;
+const OPENING = 12;
 /** Everyone's age while the family is compared. */
 const SAME_AGE = 30;
-const SHAPES: ReadonlySet<TraitId> = new Set(FACE_TRAITS);
 /** Their first option is to have none, so a strength means nothing there. */
-const OPTIONAL: ReadonlySet<TraitId> = new Set(['freckles', 'condition', 'scar', 'brokenNose']);
+const OPTIONAL: ReadonlySet<TraitId> = new Set(['condition', 'scar', 'brokenNose']);
+/** A trim that shows what a beard's genes do. */
+const FULL_BEARD: Choices = { trim: { v: trait('trim').variants.findIndex(({ name }) => name === 'full'), s: 1 } };
+const CROPPED: Choice = { v: trait('cut').variants.findIndex(({ name }) => name === 'cropped'), s: 1 };
+const SWEPT: Choice = { v: trait('cut').variants.findIndex(({ name }) => name === 'swept back'), s: 1 };
+
+/** Someone as they are when a gene shows well: old enough, and with enough hair. */
+function clearly(who: Person, id: GeneTrait, age: number | undefined): Person {
+  if (age === undefined) return who;
+  const { life } = who;
+  const changes: Choices = { age: { v: 0, s: age }, dye: { v: 0, s: 1 } };
+  if (id === 'beardGrowth') return personOf({ genome: who.genome, life: { ...life, ...changes, ...FULL_BEARD, male: true } });
+  if (life.cut.v === 0) changes.cut = SWEPT;
+  if (id === 'hairLoss' || id === 'hairline') changes.cut = life.male ? CROPPED : SWEPT;
+  return relive(who, changes);
+}
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const element = <K extends 'button' | 'canvas' | 'p' | 'span'>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Node[]) => {
@@ -176,7 +204,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     }
     if (part === hovered && (name || !hint.classList.contains('on'))) return;
     hovered = part;
-    if (part && !name) hint.textContent = topicOf(part).tab === 'Style' ? 'Hair' : topicOf(part).tab;
+    if (part && !name) hint.textContent = part === 'hair' ? 'Hair' : topicOf(part).tab;
     hint.classList.toggle('on', part !== null || name !== '');
     redraw();
   }
@@ -238,13 +266,13 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     return { picture, button, drawn: '' };
   });
   /** Everything a picture depends on, including genes that come from someone else. */
-  const portraitKey = (who: Person) => `${who.seed} ${writeGenome(who.genome)} ${JSON.stringify(who.traits)}`;
+  const portraitKey = (who: Person) => `${writeGenome(who.genome)} ${JSON.stringify(who.life)}`;
   function renderWall(): void {
     $('same').setAttribute('aria-pressed', String(sameAge));
     wall.forEach((place, index) => {
       const { picture, button } = place;
       const real = people[index];
-      const who = sameAge ? { ...real, traits: { ...real.traits, age: { v: 0, s: SAME_AGE } } } : real;
+      const who = sameAge ? relive(real, { age: { v: 0, s: SAME_AGE } }) : real;
       const [width, height] = [Math.round(button.clientWidth * density()), Math.round(button.clientHeight * density())];
       const key = `${width} ${height} ${portraitKey(who)}`;
       if (key === place.drawn || !width || !height) return;
@@ -304,16 +332,16 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     $('who').textContent = words;
     canvas.setAttribute('aria-label', `${words}. Arrow keys turn the head.`);
     document.querySelectorAll<HTMLButtonElement>('.undo').forEach((button) => (button.disabled = history.length === 0));
-    const { edits, genes } = family[current];
-    $<HTMLButtonElement>('reset').disabled = Object.keys(edits).length + Object.keys(genes).length === 0;
+    const { life, genes } = family[current];
+    $<HTMLButtonElement>('reset').disabled = Object.keys(life).length + Object.keys(genes).length === 0;
     if (!everyone) renderKin();
     invalidate();
   }
 
   function render(): void {
     document.body.dataset.view = everyone ? 'people' : 'person';
-    if (!available(chosen, PLACES[current].male)) chosen = 'hair';
     if (inGenes) chosen = inherited(chosen) ?? 'nose';
+    if (!available(chosen, PLACES[current].male, inGenes)) chosen = chosen === 'trim' ? 'cut' : 'hairColor';
     refresh();
     if (everyone) renderWall();
     else renderPanel();
@@ -331,7 +359,8 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     if (!everyone) flash(earlier);
   }
   const replace = (slot: Slot) => family.map((old, i) => (i === current ? slot : old));
-  const withEdit = (id: TraitId, choice: Choice) => replace({ ...family[current], edits: { ...family[current].edits, [id]: choice } });
+  const withLife = (id: LifeTrait, choice: Choice) => replace({ ...family[current], life: { ...family[current].life, [id]: choice } });
+  const withChanges = (changes: GeneEdits) => withGenes(family, current, changes);
 
   /** Opens one person, or everyone. */
   function show(index: number | null): void {
@@ -349,10 +378,10 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   }
 
   /** The feature whose genes stand behind another, or nothing for what life decides. */
-  const inherited = (id: TraitId): TraitId | null => (blocksOf(id).length ? id : id === 'hair' ? 'hairColor' : null);
+  const inherited = (id: TraitId): GeneTrait | null => (isInherited(id) ? id : id === 'cut' ? 'hairColor' : id === 'trim' ? 'beardGrowth' : null);
   function choose(wanted: TraitId): void {
     const id = inGenes ? inherited(wanted) : wanted;
-    if (!id || !available(id, PLACES[current].male)) return;
+    if (!id || !available(id, PLACES[current].male, inGenes)) return;
     if (id !== chosen) picked = 0;
     chosen = id;
     renderPanel();
@@ -375,7 +404,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const locked = locks[current];
     const group = groupOf(chosen);
-    const shown = (topics: readonly Topic[]) => topics.filter(({ id }) => available(id, person.male) && (!inGenes || blocksOf(id).length));
+    const shown = (topics: readonly Topic[]) => topics.filter(({ id }) => available(id, person.life.male, inGenes) && (!inGenes || isInherited(id)));
     const groups = GROUPS.filter(({ topics }) => shown(topics).length);
     document.body.dataset.mode = inGenes ? 'genes' : 'look';
     $('look').setAttribute('aria-pressed', String(!inGenes));
@@ -399,6 +428,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
 
   // Genes
 
+  const gene = () => chosen as GeneTrait;
   const block = () => blocksOf(chosen)[picked];
   const sides = (): readonly Side[] => (both ? SIDES : [side]);
   /** The family with these versions in the picked genes. */
@@ -406,7 +436,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     withGenes(family, current, Object.fromEntries(sides().flatMap((s) => block().places.map((place, i) => [place + (s === 'father' ? GENES : 0), versions[i]]))));
 
   function renderGenes(): void {
-    drawMap($<HTMLCanvasElement>('map'), person, chosen);
+    drawMap($<HTMLCanvasElement>('map'), person, gene());
     const blocks = blocksOf(chosen);
     const cells = $('cells');
     cells.style.setProperty('--blocks', String(blocks.length - 1));
@@ -414,7 +444,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
       ...SIDES.flatMap((s) =>
         blocks.map((b, i) => {
           const text = readBlock(person.genome, s, b);
-          const cell = element('button', { type: 'button', title: `${b.label}, from ${person.male ? 'his' : 'her'} ${s}: ${text}` }, element('span', { textContent: b.kind === 'amount' ? '' : text }));
+          const cell = element('button', { type: 'button', title: `${b.label}, from ${person.life.male ? 'his' : 'her'} ${s}: ${text}` }, element('span', { textContent: b.kind === 'amount' ? '' : text }));
           cell.dataset.key = `cell ${s} ${i}`;
           cell.setAttribute('aria-pressed', String(i === picked && sides().includes(s)));
           cell.style.setProperty('--stripes', stripes(person, s, b));
@@ -435,7 +465,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   function explain(): string {
     const { kind, label, places, trait: id } = block();
     const { mother, father } = person.genome;
-    const their = person.male ? 'his' : 'her';
+    const their = person.life.male ? 'his' : 'her';
     const place = places[0];
     if (kind === 'shape') {
       const [a, b] = [shapeName(id, mother[place]), shapeName(id, father[place])];
@@ -448,7 +478,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
       return ['Red hair: no copies.', 'Red hair: one copy, which stays hidden. It takes two.', 'Red hair: two copies, so it shows.'][count];
     }
     const [a, b] = SIDES.map((s) => Math.round(levelOf(person.genome, s, places) * 100));
-    return `${label}: ${a}% from ${their} mother, ${b}% from ${their} father.${places.length > 1 ? ` ${places.length} genes on each side.` : ''}`;
+    return `${label}: ${a}% from ${their} mother, ${b}% from ${their} father.${id === 'beardGrowth' && !person.life.male ? ' Shows only in men, as pictured.' : places.length > 1 ? ` ${places.length} genes on each side.` : ''}`;
   }
 
   // Options
@@ -460,28 +490,56 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     next(): Family;
   }
   function lookOptions(): Option[] {
-    const { variants, strength, stops } = trait(chosen);
-    const now = person.traits[chosen];
     const id = chosen;
-    const option = (name: string, choice: Choice, on: boolean): Option => ({
-      name, on, person: { ...person, traits: { ...person.traits, [id]: choice } }, next: () => withEdit(id, choice),
-    });
+    if (isInherited(id)) {
+      // Every change here is a change to the genes, so children can inherit what it shows.
+      const option = (name: string, changes: GeneEdits, on: boolean): Option => {
+        const next = withChanges(changes);
+        return { name, on, person: clearly(peopleOf(next)[current], id, isShape(id) ? undefined : waits(id)), next: () => next };
+      };
+      if (isShape(id)) {
+        const { version, clear } = mainShape(person.genome, id);
+        return designs(id).map(({ name }, v) => option(name, setShape(id, v), clear && name === shapeName(id, version)));
+      }
+      const nearest = nearestLook(person.genome, id);
+      return scale(id).looks.map((look, i) => option(look.name, setLook(person.genome, look), i === nearest));
+    }
+    const { variants, stops } = trait(id);
+    const now = person.life[id];
+    const option = (name: string, choice: Choice, on: boolean): Option => ({ name, on, person: relive(person, { [id]: choice }), next: () => withLife(id, choice) });
     // A scale offers places along it. Other features offer their kinds.
     if (stops) {
       const nearest = stops.reduce((best, stop, i) => (Math.abs(stop.at - now.s) < Math.abs(stops[best].at - now.s) ? i : best), 0);
       return stops.map(({ name, at }, i) => option(name, { v: 0, s: at }, i === nearest));
     }
     if (variants.length < 2) return [];
-    return variants.map(({ name }, v) => option(name, v === now.v ? now : v === 0 && NATURAL.has(id) ? { v: 0, s: 1 } : { v, s: strength ? Math.max(CLEAR, now.s) : now.s }, v === now.v));
+    return variants.map(({ name }, v) => option(name, { v, s: now.s }, v === now.v));
+  }
+  /** The age at which to picture a feature, if it doesn't show well by now. */
+  function waits(id: GeneTrait): number | undefined {
+    if (isShape(id)) return undefined;
+    const { age = 0 } = scale(id);
+    const { life } = person;
+    if (id === 'beardGrowth') return Math.max(age, life.age.s);
+    if (id === 'hairLoss' || id === 'greying') return life.age.s < age ? age : undefined;
+    // Grey hair, dye and a shaved head hide the rest.
+    return age && (person.body.hair.grey > 0.3 || life.dye.v || life.cut.v === 0) ? Math.min(age, life.age.s) : undefined;
+  }
+  /** Why the pictures differ from the person, or why a change does little. */
+  function remark(): string {
+    if (inGenes) return '';
+    if (chosen === 'freckles' && person.body.tone > 0.45) return 'Hidden by dark skin.';
+    if (chosen === 'trim' && person.body.beard.density < 0.3 && person.life.trim.v > 1) return person.life.age.s < 26 ? 'Still growing in.' : 'Grows sparsely.';
+    if (!isInherited(chosen) || isShape(chosen)) return '';
+    const age = waits(chosen);
+    if (age === undefined || age === person.life.age.s) return '';
+    return `Pictured at ${age}.`;
   }
   function geneOptions(): Option[] {
     const { kind, places, trait: id, age } = block();
-    // Hair genes are drawn at an age, and with enough hair, to tell them apart.
-    const clearly = (who: Person): Person =>
-      age === undefined ? who : { ...who, traits: { ...who.traits, age: { v: 0, s: age }, hair: who.traits.hair.v === 0 ? { v: 2, s: 1 } : who.traits.hair } };
     const option = (name: string, versions: number[], on: boolean): Option => {
       const next = withVersions(versions);
-      return { name, on, person: clearly(peopleOf(next)[current]), next: () => next };
+      return { name, on, person: clearly(peopleOf(next)[current], id, age), next: () => next };
     };
     const copies = sides().map((s) => person.genome[s][places[0]]);
     if (kind === 'shape') {
@@ -498,6 +556,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   let listed = '';
   function renderOptions(): void {
     const options = inGenes ? geneOptions() : lookOptions();
+    $('remark').textContent = remark();
     const box = $('options');
     const key = `${current} ${chosen} ${inGenes ? `${picked} ${sides()}` : ''}`;
     const fresh = key !== listed;
@@ -533,23 +592,37 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   let before: string | null = null;
   function renderSlider(): void {
     if (inGenes) return renderLevel();
-    const { variants, strength } = trait(chosen);
-    const now = person.traits[chosen];
-    // A strength means nothing for a plain feature or a missing scar.
-    const plain = SHAPES.has(chosen) && now.v > 0 ? Object.keys(variants[now.v].shape).length === 0 : OPTIONAL.has(chosen) && now.v === 0;
-    $('slider').classList.toggle('off', !strength || plain);
-    if (!strength) return;
+    const range = lookRange();
+    $('slider').classList.toggle('off', !range);
+    if (!range) return;
     const input = $('slider').querySelector('input')!;
-    Object.assign(input, { min: String(strength.min), max: String(strength.max), step: chosen === 'age' ? '1' : '0.01' });
-    input.value = String(now.s);
+    Object.assign(input, { min: String(range.min), max: String(range.max), step: chosen === 'age' ? '1' : '0.01' });
+    input.value = String(range.now);
     // The track of the skin tone shows the tones themselves.
     input.classList.toggle('tones', chosen === 'skinTone');
     if (chosen === 'skinTone') {
-      const colors = Array.from({ length: 13 }, (_, i) => `rgb(${skinTone(i / 12, person.traits.undertone.s).map((c) => Math.round(c * 255)).join(' ')})`);
+      const colors = Array.from({ length: 13 }, (_, i) => `rgb(${skinTone(i / 12, person.body.undertone).map((c) => Math.round(c * 255)).join(' ')})`);
       input.style.setProperty('--tones', `linear-gradient(to right, ${colors.join(', ')})`);
     }
-    $('slider').querySelector('span')!.textContent = strength.label;
+    $('slider').querySelector('span')!.textContent = range.label;
     readSlider();
+  }
+  /** What the slider moves, and the family after moving it. */
+  function lookRange(): { label: string; min: number; max: number; now: number; next(value: number): Family } | null {
+    const id = chosen;
+    const { genome, life } = person;
+    if (isInherited(id)) {
+      if (!isShape(id)) {
+        const { amount, label } = scale(id).slider;
+        return { label, min: 0, max: 1, now: amountOf(genome, amount), next: (value) => withChanges(setAmount(amount, value)) };
+      }
+      const now = strengthOf(genome, id);
+      return now === null ? null : { label: 'Strength', min: 0.3, max: 1.7, now, next: (value) => withChanges(setStrength(genome, id, value)) };
+    }
+    const { strength } = trait(id);
+    // A strength means nothing for a missing scar.
+    if (!strength || (OPTIONAL.has(id) && life[id].v === 0)) return null;
+    return { ...strength, now: life[id].s, next: (value) => withLife(id, { v: life[id].v, s: value }) };
   }
   /** Several weak genes move together. A shape gene has no more or less. */
   function renderLevel(): void {
@@ -567,14 +640,16 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
       $('slider').querySelector('output')!.textContent = `${Math.round(Number(slider.value) * 100)}%`;
       return;
     }
-    const { min, max } = trait(chosen).strength!;
-    const { s } = person.traits[chosen];
-    $('slider').querySelector('output')!.textContent = chosen === 'age' ? String(Math.round(s)) : `${Math.round(((s - min) / (max - min)) * 100)}%`;
+    const [min, max, now] = [slider.min, slider.max, slider.value].map(Number);
+    $('slider').querySelector('output')!.textContent = chosen === 'age' ? String(now) : `${Math.round(((now - min) / (max - min)) * 100)}%`;
   }
   const slider = $('slider').querySelector('input')!;
+  /** Every step of a drag starts from the same genes, so that nothing is lost on the way. */
+  let drags: ((value: number) => Family) | null = null;
   slider.oninput = () => {
     before ??= state();
-    family = inGenes ? withVersions(versionsAt(Number(slider.value), block().places)) : withEdit(chosen, { v: person.traits[chosen].v, s: Number(slider.value) });
+    drags ??= lookRange()?.next ?? null;
+    family = inGenes ? withVersions(versionsAt(Number(slider.value), block().places)) : drags!(Number(slider.value));
     people = peopleOf(family);
     refresh();
     if (inGenes) renderGenes();
@@ -584,7 +659,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   slider.onchange = () => {
     if (before === null) return;
     const from = before;
-    before = null;
+    before = drags = null;
     commit(family, from);
   };
 
@@ -622,8 +697,8 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     renderWall();
   };
   $('reroll').onclick = () => {
-    const choice = reroll(person, [chosen], randomSeed())[chosen];
-    if (choice) commit(withEdit(chosen, choice));
+    const seed = randomSeed();
+    commit(isInherited(chosen) ? withChanges(rerollGenes(person.genome, chosen, seed)) : withLife(chosen, rerollLife(person.life, chosen, seed)));
   };
   $('lock').onchange = () => {
     if ($<HTMLInputElement>('lock').checked) locks[current].add(chosen);
@@ -631,7 +706,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     renderPanel();
   };
   $('recast').onclick = () => commit(replace(recast(family, current, [...locks[current]], randomSeed())));
-  $('reset').onclick = () => commit(replace({ ...family[current], edits: {}, genes: {} }));
+  $('reset').onclick = () => commit(replace({ ...family[current], life: {}, genes: {} }));
   $('all').onclick = () => {
     locks.forEach((set) => set.clear());
     commit(castFamily(randomSeed()));
@@ -696,16 +771,15 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
 
 /** A short description, led by what stands out. */
 function describe(person: Person, role: string): string {
-  const { traits } = person;
-  const name = (id: TraitId) => trait(id).variants[traits[id].v].name;
+  const { life } = person;
   const bold = FACE_TRAITS.map((id) => ({ id, ...likeness(person, id) }))
     .filter(({ strength }) => strength >= 0.9)
     .sort((a, b) => b.strength - a.strength)
     .slice(0, 3)
-    .map(({ id, name }) => `${id === 'nose' && traits.brokenNose.v ? 'broken ' : ''}${name} ${id}`);
-  if (traits.brokenNose.v && !bold.some((text) => text.startsWith('broken'))) bold.push('a broken nose');
-  if (traits.scar.v) bold.push(`a scar ${name('scar')}`);
-  return [`${role}, ${Math.round(traits.age.s)}`, ...bold].join(', ');
+    .map(({ id, name }) => `${id === 'nose' && life.brokenNose.v ? 'broken ' : ''}${name} ${id}`);
+  if (life.brokenNose.v && !bold.some((text) => text.startsWith('broken'))) bold.push('a broken nose');
+  if (life.scar.v) bold.push(`a scar ${variantOf(life, 'scar').name}`);
+  return [`${role}, ${Math.round(life.age.s)}`, ...bold].join(', ');
 }
 
 function open(canvas: HTMLCanvasElement): Studio | null {

@@ -3,7 +3,7 @@
 import { BLOCK_AT, BLOCKS, isRed, type Block } from '../../../components/portraits/genes';
 import { CHROMOSOME, GENES, VERSIONS, type Genome } from '../../../components/portraits/genetics';
 import type { Relative } from './family';
-import { trait, type TraitId } from '../../../components/portraits/traits';
+import { designs, type FaceTrait, type GeneTrait, type TraitId } from '../../../components/portraits/traits';
 
 /** One color for each grandparent, then for genes changed here, and for mutations. */
 export const ORIGINS = ['#6f9fd8', '#7fbf87', '#b48ad6', '#d9be5e', '#ff6f55', '#ffffff'] as const;
@@ -14,10 +14,10 @@ export type Side = (typeof SIDES)[number];
 export const blocksOf = (id: TraitId): readonly Block[] => BLOCKS.filter((block) => block.trait === id);
 
 /** The design behind a version of a shape gene. */
-export function shapeName(id: TraitId, version: number): string {
-  const [, ...designs] = trait(id).variants;
+export function shapeName(id: GeneTrait, version: number): string {
+  const all = designs(id as FaceTrait);
   // Some features have a name for their plain shape.
-  return (designs[version] ?? designs.find(({ shape }) => Object.keys(shape).length === 0))?.name ?? 'plain';
+  return (all[version] ?? all.find(({ shape }) => Object.keys(shape).length === 0))?.name ?? 'plain';
 }
 
 /** How high the versions of some genes are, 0 to 1. */
@@ -37,7 +37,7 @@ const spot = (i: number) => i * UNIT + Math.floor(i / CHROMOSOME) * BREAK * UNIT
 const WIDTH = spot(GENES - 1) + UNIT;
 
 /** Draws every gene in the color of its origin. The genes of one feature stand out. */
-export function drawMap(canvas: HTMLCanvasElement, person: Relative, chosen: TraitId): void {
+export function drawMap(canvas: HTMLCanvasElement, person: Relative, chosen: GeneTrait): void {
   canvas.width = WIDTH;
   canvas.height = ROW * 2 + 3;
   const ink = canvas.getContext('2d')!;
@@ -51,7 +51,7 @@ export function drawMap(canvas: HTMLCanvasElement, person: Relative, chosen: Tra
 }
 
 /** The feature under a point of the map, from 0 to 1 across it. */
-export function traitAt(x: number): TraitId | undefined {
+export function traitAt(x: number): GeneTrait | undefined {
   const at = x * WIDTH;
   for (let i = 0; i < GENES; i++) if (at < spot(i) + UNIT) return BLOCK_AT[i]?.trait;
   return undefined;
