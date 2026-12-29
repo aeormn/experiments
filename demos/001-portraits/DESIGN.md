@@ -7,11 +7,9 @@ First version: 2026-12-29. How people are made and drawn is in the design of the
 [portrait builder](../../components/portraits/DESIGN.md). The collection's rules are
 in the [main design document](../../DESIGN.md).
 
-**Status, 2026-12-29:** the published version still holds the editor and the genetics
-together, and opens on a family. The family and the genes move to the
-[genetics sim](../002-genetics/DESIGN.md). They stay here until it is ready to publish.
-The **Look** panel already edits the genome, and **Genes** shows the same changes copy
-by copy.
+**Status, 2026-12-29:** the family and the gene map have moved to the
+[genetics sim](../002-genetics/DESIGN.md), which is still a draft. The published site
+shows both here until the next push.
 
 ## The experience
 
@@ -22,11 +20,12 @@ by copy.
 - Click a feature on the face, or choose it in the panel. Options are drawn on that
   same person, so a nose is judged in context.
 - Randomize a feature or the person. A locked feature survives both.
-- Undo steps back one change. The address holds the character.
+- Undo steps back one change. Reset returns to the person as last randomized or opened.
+- The address holds the whole character, so it doesn't depend on how strangers are made.
 
 ## The controls
 
-**The Look panel edits the genome without mentioning genes.** It is the friendly way to do what
+**They edit the genome without mentioning genes.** It is the friendly way to do what
 the genetics sim shows in full. The controls speak of features, such as a hooked nose.
 
 - **Choosing a shape sets both copies** of its gene, so children reliably inherit it.
@@ -43,7 +42,7 @@ the genetics sim shows in full. The controls speak of features, such as a hooked
   they do.
 
 The groups separate what grows from what is done with it: **Shape, Features, Skin** and
-**Hair** are genes. **Life** holds age, weight, condition and injuries. **Style** holds
+**Hair** are genes. **Life** holds age, sex, weight, condition and injuries. **Style** holds
 the haircut, beard trim and dye, and later attire.
 
 ## Planned
@@ -69,12 +68,9 @@ Backgrounds can wait, and a control for expressions can wait longer.
 
 ## Working on it
 
-- [main.ts](src/main.ts), [link.ts](src/link.ts): the page and its address. Raise the
-  version in link.ts when a change would give old links different people. They then
-  open the first family instead of being misread.
-- [family.ts](src/family.ts), [gene-view.ts](src/gene-view.ts): the family, and the map
-  of its genes. These go to the genetics sim.
-- Everything that makes and draws a person is in the
+- [main.ts](src/main.ts): the page.
+- [cast.ts](src/cast.ts): finds strangers worth a portrait, and keeps locked features.
+- Everything that makes, draws and stores a person is in the
   [portrait builder](../../components/portraits/DESIGN.md).
 
 Tested in Chrome and Firefox on a Mac, but not in Safari or on a real phone.

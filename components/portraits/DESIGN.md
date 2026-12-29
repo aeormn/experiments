@@ -9,13 +9,12 @@ strategy game might one day. The rules for components are in the
 
 ## Order of work
 
-1. Split the demos. The genetics sim starts as a draft.
-2. Give the editor saved images and the first attire.
-3. Connect the two with **See their children** and **Open in editor**.
+1. Give the editor saved images and the first attire.
+2. Connect the two with **See their children** and **Open in editor**.
 
 ## What belongs here
 
-- The character: its genome, its life, and how to store both as text *(later)*.
+- The character: its genome, its life, and how to store both as text.
 - Genetics: inheritance, ancestries, and what each gene does.
 - Expression, geometry, light and drawing.
 
@@ -175,7 +174,8 @@ saves to protect could only add them at the end.
 - [genes.ts](genes.ts): what each gene does, and the genomes of strangers.
 - [body.ts](body.ts): how genes show in a man or a woman of some age.
 - [change.ts](change.ts): changes to a genome by what shows, for friendly controls.
-- [person.ts](person.ts): characters and their lives, and comparing people.
+- [person.ts](person.ts): characters and their lives, describing and comparing people.
+- [text.ts](text.ts): a whole character as about 300 letters, for links and files.
 - [face.ts](model/face.ts): turns a body and a life into measurements and colors.
 - [head.ts](model/head.ts): landmarks, facets and what each measurement moves.
 - [hair.ts](model/hair.ts), [marks.ts](model/marks.ts): hair and beards; scars and age

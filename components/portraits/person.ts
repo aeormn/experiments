@@ -4,7 +4,7 @@ import { grow, type Body } from './body';
 import type { Genome } from './genetics';
 import { clamp } from './model/vec';
 import { Rng } from './rng';
-import { designs, FACE_TRAITS, LIFE_TRAITS, trait, type FaceTrait, type LifeTrait, type Measure, type Measures } from './traits';
+import { designs, FACE_TRAITS, LIFE_TRAITS, trait, type FaceTrait, type GeneTrait, type LifeTrait, type Measure, type Measures } from './traits';
 
 /** One thing in a life: which kind, and how strongly it shows. */
 export interface Choice {
@@ -110,4 +110,29 @@ export function difference(a: Person, b: Person): number {
 export function striking(person: Person): number {
   const clear = FACE_TRAITS.filter((id) => id !== 'ears' && likeness(person, id).strength > 0.9).length;
   return [0, 0.7, 1, 0.8, 0.2][Math.min(4, clear)];
+}
+
+/** A short description, led by what stands out. */
+export function describe(person: Person, role: string): string {
+  const { life } = person;
+  const bold = FACE_TRAITS.map((id) => ({ id, ...likeness(person, id) }))
+    .filter(({ strength }) => strength >= 0.9)
+    .sort((a, b) => b.strength - a.strength)
+    .slice(0, 3)
+    .map(({ id, name }) => `${id === 'nose' && life.brokenNose.v ? 'broken ' : ''}${name} ${id}`);
+  if (life.brokenNose.v && !bold.some((text) => text.startsWith('broken'))) bold.push('a broken nose');
+  if (life.scar.v) bold.push(`a scar ${variantOf(life, 'scar').name}`);
+  return [`${role}, ${Math.round(life.age.s)}`, ...bold].join(', ');
+}
+
+const named = (id: LifeTrait, name: string): Choice => ({ v: trait(id).variants.findIndex((variant) => variant.name === name), s: 1 });
+
+/** The same person at an age, and with enough hair, for the genes of a feature to show. Women become men to show a beard. */
+export function revealing(person: Person, id: GeneTrait, age: number): Person {
+  const { genome, life } = person;
+  const changes: Choices = { age: { v: 0, s: age }, dye: named('dye', 'none') };
+  if (id === 'beardGrowth') return personOf({ genome, life: { ...life, ...changes, trim: named('trim', 'full'), male: true } });
+  if (id === 'hairLoss' || id === 'hairline') changes.cut = named('cut', life.male ? 'cropped' : 'swept back');
+  else if (variantOf(life, 'cut').name === 'shaved') changes.cut = named('cut', 'swept back');
+  return relive(person, changes);
 }

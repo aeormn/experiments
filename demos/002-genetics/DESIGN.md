@@ -7,8 +7,8 @@ The name and address are provisional until it is published. How genes work is in
 design of the [portrait builder](../../components/portraits/DESIGN.md). The
 collection's rules are in the [main design document](../../DESIGN.md).
 
-**Status, 2026-12-29:** no code here yet. Everything under "The experience" already
-works in [Procedural Portraits](../001-portraits/DESIGN.md) and moves from there.
+**Status, 2026-12-29:** a draft, so it isn't on the site. Everything under "The
+experience" works. It came from [Procedural Portraits](../001-portraits/DESIGN.md).
 
 ## The experience
 
@@ -37,8 +37,8 @@ works in [Procedural Portraits](../001-portraits/DESIGN.md) and moves from there
 
 ## Planned
 
-- **No Look mode.** Attire and other changes that aren't genetic are made in the
-  character editor. **Open in editor** sends a person there.
+- **Open in editor** sends a person to the character editor. Everything that isn't
+  genetic is changed there, and not here.
 - **Guests from the editor** take the place of a grandparent. A second way to start
   would suit them better: a couple with four children, where the partner is rolled or
   also a guest.
@@ -63,3 +63,13 @@ A dynasty simulator belongs in its own experiment.
 - Coloring is easier to trace than the shape of the face.
 - The bars of the weak genes have no names until they are chosen.
 - On the smallest phones the portrait is small beside the genes.
+
+## Working on it
+
+- [main.ts](src/main.ts), [link.ts](src/link.ts): the page and its address. Raise the
+  version in link.ts when a change would give old links different people. They then
+  open the first family instead of being misread.
+- [family.ts](src/family.ts): three generations, and what a changed gene does to them.
+- [gene-view.ts](src/gene-view.ts): the map of a genome.
+- Genetics and drawing are in the
+  [portrait builder](../../components/portraits/DESIGN.md).

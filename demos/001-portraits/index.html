@@ -3,39 +3,25 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Three generations of a low-poly family. See what they inherit, and change anyone's face." />
+    <meta name="description" content="Make a low-poly person with a face worth remembering, from the bones to the haircut." />
     <meta name="theme-color" content="#16181d" />
     <title>Procedural Portraits</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23d9a066' d='M4 2h5v12l-5-4z'/><path fill='%236b4a3a' d='M9 2h3l1 6-4 6z'/></svg>" />
   </head>
-  <body data-view="people">
+  <body>
     <div id="person">
       <main id="stage">
         <canvas id="portrait" tabindex="0" role="img"></canvas>
         <a class="home" href="../">← Experiments</a>
-        <button id="everyone" type="button">Family</button>
         <span id="hint"></span>
-        <nav id="kin" aria-label="Family"></nav>
       </main>
       <aside id="panel" aria-label="Change this person">
         <header>
           <h1>Procedural Portraits</h1>
           <p id="who" aria-live="polite"></p>
-          <div id="modes" role="group" aria-label="What to change">
-            <button id="look" type="button" title="Choose by what shows">Look</button>
-            <button id="genes" type="button" title="Choose each copy of a gene">Genes</button>
-          </div>
         </header>
         <nav id="groups" aria-label="Kinds of features"></nav>
         <nav id="traits" aria-label="Features"></nav>
-        <section id="genome">
-          <canvas id="map" aria-hidden="true"></canvas>
-          <div id="cells"></div>
-          <div id="note">
-            <p id="about" aria-live="polite"></p>
-            <label title="Change the copies from both parents"><input id="both" type="checkbox" />Both copies</label>
-          </div>
-        </section>
         <section id="editor">
           <div id="options"></div>
           <label id="slider"><span></span><input type="range" /><output></output></label>
@@ -47,26 +33,12 @@
         </section>
         <footer>
           <button id="recast" type="button" class="main">Randomize person</button>
-          <button class="undo" type="button">Undo</button>
+          <button id="undo" type="button">Undo</button>
           <button id="reset" type="button">Reset</button>
-          <button class="copy" type="button">Copy link</button>
+          <button id="copy" type="button">Copy link</button>
         </footer>
       </aside>
     </div>
-    <main id="people">
-      <header>
-        <a class="home" href="../">← Experiments</a>
-        <h2>Three generations</h2>
-        <p>Four strangers, their children and grandchildren. Choose anyone to change them.</p>
-      </header>
-      <div id="wall"></div>
-      <footer>
-        <button id="same" type="button" title="Show everyone at 30, so that age hides nothing">Same age</button>
-        <button id="all" type="button" class="main">New family</button>
-        <button class="undo" type="button">Undo</button>
-        <button class="copy" type="button">Copy link</button>
-      </footer>
-    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

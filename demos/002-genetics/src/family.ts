@@ -1,29 +1,16 @@
 /** Three generations. The grandparents are strangers, and everyone else descends from them. */
 
-import { BLOCK_AT, founder, graft } from '../../../components/portraits/genes';
+import { founder } from '../../../components/portraits/genes';
 import { conceive, GENES, rewrite, type GeneEdits, type Genome } from '../../../components/portraits/genetics';
-import { difference, personOf, randomLife, striking, type Choices, type Person } from '../../../components/portraits/person';
+import { difference, personOf, randomLife, striking, type Person } from '../../../components/portraits/person';
 import { Rng } from '../../../components/portraits/rng';
-import { ANCESTRIES, isInherited, type Ancestry, type GeneTrait, type TraitId } from '../../../components/portraits/traits';
+import { ANCESTRIES, type Ancestry } from '../../../components/portraits/traits';
 
-/** For inherited features, the seed of an earlier person in the same place, whose genes are kept. */
-export type Grafts = Partial<Record<GeneTrait, number>>;
-
-/**
- * A person is stored as a seed and what differs from it, which keeps links short.
- * `grafts` and `kept` hold locked features carried over from before the last
- * randomize, so that a reset does not undo them.
- */
+/** A person is stored as a seed and the genes that were changed, which keeps links short. */
 export interface Slot {
   seed: number;
-  grafts: Grafts;
-  kept: Choices;
-  /** Changes to their genes, which pass on. */
   genes: GeneEdits;
-  /** Changes to their life, which don't. */
-  life: Choices;
 }
-const slotOf = (seed: number): Slot => ({ seed, grafts: {}, kept: {}, genes: {}, life: {} });
 
 /** A person who also knows where each of their genes came from. */
 export interface Relative extends Person {
@@ -78,16 +65,9 @@ function originsOf(seed: number, place: Place, older: readonly Relative[]): Geno
 }
 
 function personAt(slot: Slot, place: Place, older: readonly Relative[]): Relative {
-  let genome = genomeOf(slot.seed, place, older);
-  let origins = originsOf(slot.seed, place, older);
-  for (const [id, from] of Object.entries(slot.grafts) as [GeneTrait, number][]) {
-    genome = graft(genome, genomeOf(from, place, older), id);
-    origins = graft(origins, originsOf(from, place, older), id);
-  }
-  genome = rewrite(genome, slot.genes);
-  origins = rewrite(origins, slot.genes, CHANGED);
-  const life = { ...randomLife(place.male, slot.seed, place.ages), ...slot.kept, ...slot.life };
-  return { ...personOf({ genome, life }), origins };
+  const genome = rewrite(genomeOf(slot.seed, place, older), slot.genes);
+  const origins = rewrite(originsOf(slot.seed, place, older), slot.genes, CHANGED);
+  return { ...personOf({ genome, life: randomLife(place.male, slot.seed, place.ages) }), origins };
 }
 
 /** The same family after a change to the genes of one person. */
@@ -114,7 +94,7 @@ function findDistinct(rng: Rng, place: Place, others: readonly Relative[], tries
   for (let i = 0; i < tries; i++) {
     let seed = rng.seed();
     while (ancestry && ancestryOf(new Rng(seed)) !== ancestry) seed = rng.seed();
-    const slot = slotOf(seed);
+    const slot = { seed, genes: {} };
     const person = personAt(slot, place, []);
     const score = Math.min(9, ...others.map((other) => difference(person, other))) + striking(person);
     if (!best || score > best.score) best = { slot, score };
@@ -128,7 +108,7 @@ export function castFamily(seed: number): Family {
   const strangers: Relative[] = [];
   let partner: Ancestry | undefined;
   return PLACES.map((place) => {
-    if (place.parents) return slotOf(rng.seed());
+    if (place.parents) return { seed: rng.seed(), genes: {} };
     // Each grandmother follows her husband in the list.
     const shared = !place.male && rng.next() < SHARED ? partner : undefined;
     const slot = findDistinct(rng, place, strangers, strangers.length ? 14 : 6, shared);
@@ -138,23 +118,10 @@ export function castFamily(seed: number): Family {
   });
 }
 
-/** Someone new in the same place, who keeps the locked traits. A descendant gets the same parents. */
-export function recast(family: Family, index: number, locked: readonly TraitId[], seed: number): Slot {
-  const people = peopleOf(family);
-  const old = family[index];
+/** Someone new in the same place. A descendant gets the same parents. */
+export function recast(family: Family, index: number, seed: number): Slot {
   const place = PLACES[index];
-  const grafts: Grafts = {};
-  const kept: Choices = {};
-  for (const id of locked) {
-    if (isInherited(id)) grafts[id] = old.grafts[id] ?? old.seed;
-    else kept[id] = people[index].life[id];
-  }
-  // Changed genes stay with the features that keep their genes.
-  const genes = Object.fromEntries(Object.entries(old.genes).filter(([key]) => {
-    const block = BLOCK_AT[Number(key) % GENES];
-    return block && grafts[block.trait] !== undefined;
-  }));
-  if (place.parents) return { ...slotOf(new Rng(seed).seed()), grafts, kept, genes };
-  const others = people.filter((_, i) => i !== index && !PLACES[i].parents);
-  return { ...findDistinct(new Rng(seed), place, others, 6), grafts, kept, genes };
+  const rng = new Rng(seed);
+  if (place.parents) return { seed: rng.seed(), genes: {} };
+  return findDistinct(rng, place, peopleOf(family).filter((_, i) => i !== index && !PLACES[i].parents), 6);
 }

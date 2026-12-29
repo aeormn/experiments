@@ -3,7 +3,7 @@
 import { BLOCK_AT, BLOCKS, isRed, type Block } from '../../../components/portraits/genes';
 import { CHROMOSOME, GENES, VERSIONS, type Genome } from '../../../components/portraits/genetics';
 import type { Relative } from './family';
-import { designs, type FaceTrait, type GeneTrait, type TraitId } from '../../../components/portraits/traits';
+import { designs, type FaceTrait, type GeneTrait } from '../../../components/portraits/traits';
 
 /** One color for each grandparent, then for genes changed here, and for mutations. */
 export const ORIGINS = ['#6f9fd8', '#7fbf87', '#b48ad6', '#d9be5e', '#ff6f55', '#ffffff'] as const;
@@ -11,7 +11,7 @@ export const ORIGINS = ['#6f9fd8', '#7fbf87', '#b48ad6', '#d9be5e', '#ff6f55', '
 export const SIDES = ['mother', 'father'] as const;
 export type Side = (typeof SIDES)[number];
 
-export const blocksOf = (id: TraitId): readonly Block[] => BLOCKS.filter((block) => block.trait === id);
+export const blocksOf = (id: GeneTrait): readonly Block[] => BLOCKS.filter((block) => block.trait === id);
 
 /** The design behind a version of a shape gene. */
 export function shapeName(id: GeneTrait, version: number): string {

@@ -1,0 +1,209 @@
+:root {
+  --ground: #16181d;
+  --raised: #22252c;
+  --line: #353943;
+  --ink: #ebe4d8;
+  --quiet: #a39d92;
+  --warm: #dfa66c;
+  color-scheme: dark;
+  font: 15px/1.4 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; }
+#person, #people { position: fixed; inset: 0; }
+body[data-view='person'] #people, body[data-view='people'] #person { display: none; }
+
+button {
+  font: inherit; color: var(--ink); background: var(--raised); border: 1px solid transparent; border-radius: 3px; padding: 7px 11px; cursor: pointer;
+  white-space: nowrap; touch-action: manipulation;
+}
+button:disabled { color: #6d6a65; cursor: default; }
+button.main { background: var(--ink); color: var(--ground); }
+@media (hover: hover) {
+  button:hover:enabled { background: #2d313a; }
+  button.main:hover:enabled { background: #fff8ec; }
+}
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+input { accent-color: var(--warm); }
+.home { color: var(--quiet); font-size: 14px; text-decoration: none; }
+.home:hover { color: var(--ink); text-decoration: underline; }
+h1, h2 { margin: 0; font: 400 25px/1.15 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif; letter-spacing: -0.01em; }
+
+/* One person: the portrait beside the panel. */
+#person { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(370px, 32vw, 450px); }
+#stage { --kin: 78px; position: relative; min-width: 0; min-height: 0; background: #2a2d34; overflow: hidden; }
+#portrait { position: absolute; inset: 0; width: 100%; height: calc(100% - var(--kin)); display: block; cursor: grab; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
+#portrait:active { cursor: grabbing; }
+#portrait:focus-visible { outline-offset: -4px; }
+#stage .home, #everyone { position: absolute; top: 14px; }
+#stage .home { left: 14px; padding: 7px 4px; }
+#everyone { right: 14px; background: rgb(22 24 29 / 0.72); }
+#hint {
+  position: absolute; left: 50%; bottom: calc(var(--kin) + 12px); transform: translateX(-50%); padding: 3px 10px; border-radius: 3px;
+  background: rgb(22 24 29 / 0.82); font-size: 14px; opacity: 0; transition: opacity 0.12s; pointer-events: none;
+}
+#hint.on { opacity: 1; }
+/* Everyone in small. The color under a grandparent marks their genes. */
+#kin { position: absolute; inset: auto 0 0; height: var(--kin); display: flex; justify-content: center; align-items: center; gap: 3px; padding: 0 8px; background: var(--ground); }
+#kin button { position: relative; flex: 0 1 calc(var(--kin) - 18px); min-width: 0; padding: 0; border: 0; border-bottom: 4px solid var(--origin, transparent); border-radius: 0; background: none; }
+#kin button:nth-child(5), #kin button:nth-child(7) { margin-left: 10px; }
+#kin canvas { display: block; width: 100%; aspect-ratio: 1; }
+#kin button::after { content: ''; position: absolute; inset: 0; border: 2px solid transparent; }
+#kin button[aria-pressed='true']::after { border-color: var(--ink); }
+#kin .changed::after { animation: changed 2.4s ease-out; }
+@keyframes changed { 0%, 50% { border-color: #ff6f55; } }
+
+#panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; padding: 20px; overflow-y: auto; }
+#who { margin: 4px 0 0; color: var(--quiet); min-height: 2.8em; }
+
+/* Both strands, the mother's above the father's. */
+#genome { display: flex; flex-direction: column; gap: 8px; }
+#map { width: 100%; height: 22px; cursor: pointer; image-rendering: pixelated; }
+#cells { display: grid; grid-template-columns: minmax(84px, 2fr) repeat(var(--blocks), minmax(0, 1fr)); gap: 3px; }
+#cells button { position: relative; height: 30px; padding: 0 0 5px; min-width: 0; font-size: 13px; background: var(--raised); overflow: hidden; border: 2px solid transparent; border-radius: 3px; }
+#cells button[aria-pressed='true'] { border-color: var(--ink); }
+#cells button::before { content: ''; position: absolute; inset: auto 0 0; height: 5px; background: var(--stripes); }
+#cells button::after { content: ''; position: absolute; inset: auto 0 5px; height: calc((100% - 5px) * var(--level, 0)); background: rgb(235 228 216 / 0.32); }
+#note { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; min-height: 2.8em; font-size: 14px; color: var(--quiet); }
+#about { margin: 0; min-width: 0; }
+#note label { flex: none; display: flex; align-items: center; gap: 7px; cursor: pointer; }
+#groups { display: grid; grid-template-columns: repeat(4, auto); border-bottom: 1px solid var(--line); }
+#groups button { padding: 8px 4px; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--quiet); margin-bottom: -1px; }
+#groups button[aria-pressed='true'] { color: var(--ink); border-color: var(--warm); }
+#traits { display: flex; gap: 4px; }
+#traits button { padding: 5px 10px; background: none; color: var(--quiet); }
+#traits button[aria-pressed='true'] { color: var(--ground); background: var(--warm); }
+@media (hover: hover) { #groups button:hover, #traits button[aria-pressed='false']:hover { color: var(--ink); background: none; } }
+
+#editor { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+#slider.off { visibility: hidden; }
+#options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+#options button { display: block; padding: 0 0 4px; font-size: 13px; line-height: 1.3; color: var(--quiet); background: none; overflow: hidden; }
+#options button[aria-pressed='true'] { color: var(--ink); border-color: var(--warm); }
+#options canvas { display: block; width: 100%; aspect-ratio: 1; margin-bottom: 4px; background: #2a2d34; border-radius: 2px; }
+#options span { display: block; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+#slider { display: grid; grid-template-columns: auto 1fr 3em; gap: 10px; align-items: center; min-height: 26px; color: var(--quiet); }
+#slider input { width: 100%; margin: 0; }
+#slider output { text-align: right; font-variant-numeric: tabular-nums; }
+footer { display: flex; gap: 6px; }
+#panel footer { border-top: 1px solid var(--line); padding-top: 14px; }
+#panel footer button { flex: 1 1 auto; padding-inline: 6px; }
+
+/* Everyone, side by side. */
+#people { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+#people header { display: flex; align-items: baseline; gap: 20px; padding: 14px 18px; }
+#people footer { padding: 12px 18px; justify-content: center; }
+#people header p { margin: 0; color: var(--quiet); }
+#same { margin-right: 14px; }
+#same[aria-pressed='true'] { color: var(--ground); background: var(--warm); }
+/* Each couple stands above their own child, and the two halves join in the last row. */
+#wall { display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: 10px 3px; }
+#wall button:nth-child(5), #wall button:nth-child(6) { grid-column: span 2; }
+#wall button:nth-child(2), #wall button:nth-child(5) { margin-right: 6px; }
+#wall button:nth-child(3), #wall button:nth-child(6) { margin-left: 6px; }
+#wall button { position: relative; padding: 0; border: 0; border-radius: 0; background: #2a2d34; overflow: hidden; }
+#wall canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#wall button::after { content: ''; position: absolute; inset: 0; border: 2px solid transparent; }
+#wall button:focus-visible { outline: 0; }
+#wall button:focus-visible::after { border: 4px solid var(--ink); }
+@media (hover: hover) { #wall button:hover::after { border-color: var(--warm); } }
+
+/* Laptop windows are short, so tighten the spacing before giving up the grid. */
+@media (max-height: 779px) and (min-width: 761px) {
+  #person { grid-template-columns: minmax(0, 1fr) 380px; }
+  #panel { gap: 10px; padding: 14px 20px; }
+  #traits button { padding-inline: 6px; }
+  #who { min-height: 0; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #editor { gap: 10px; }
+  #options { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  #options button { font-size: 12px; }
+  #panel footer { padding-top: 10px; }
+}
+
+/* When space is shorter still, the options form one row that slides sideways. */
+@media (max-width: 760px), (max-height: 669px) {
+  #options {
+    display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(-1 * var(--side)); padding-inline: var(--side);
+    scroll-padding-inline: var(--side);
+  }
+  #options button { flex: 0 0 104px; }
+  #options:not(:empty) { min-height: 128px; }
+  #panel { --side: 20px; }
+}
+/* A mouse needs something to drag. */
+@media (hover: hover) { @media (max-width: 760px), (max-height: 669px) { #options { scrollbar-width: thin; scrollbar-color: var(--line) transparent; } } }
+
+/* On a phone, the portrait sits above the panel and takes what is left. */
+@media (max-width: 760px) and (orientation: portrait) {
+  #person { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+  #panel { --side: 14px; gap: 8px; padding: 8px var(--side) max(12px, env(safe-area-inset-bottom)); overflow: visible; }
+  h1 { display: none; }
+  #stage { --kin: 46px; }
+  #panel header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #genome { gap: 5px; }
+  #note { font-size: 13px; line-height: 1.3; min-height: 2.6em; }
+  #who { margin: 0; min-height: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #traits { justify-content: space-between; gap: 0; }
+  #traits button { padding: 8px clamp(6px, 2.4vw, 12px); }
+  /* The same height for every feature, so that the portrait stays still. */
+  #editor { gap: 6px; flex: none; }
+  #options { min-height: 128px; }
+  #panel footer { padding-top: 8px; }
+  #panel footer button, #people footer button { padding-block: 9px; }
+  #stage .home { left: 10px; top: 6px; }
+  #everyone { right: 10px; top: 8px; }
+  #hint { bottom: 8px; }
+  #people header { padding: 10px 14px; justify-content: space-between; }
+  #people h2 { font-size: 21px; }
+  #people header p { display: none; }
+  /* Rows as tall as the faces need, or as the screen allows. */
+  #wall { grid-template-rows: minmax(0, 40vw) minmax(0, 64vw) minmax(0, 40vw); align-content: center; }
+  #people footer { padding: 10px 14px max(12px, env(safe-area-inset-bottom)); gap: 5px; }
+  #same { margin-right: 0; }
+}
+@media (max-width: 380px) {
+  #traits button { padding-inline: 4px; }
+  #panel footer { gap: 4px; }
+  #panel footer button { padding-inline: 2px; font-size: 13px; }
+  #people footer { padding-inline: 8px; }
+  #people footer button { padding-inline: 7px; font-size: 13px; }
+  #people h2 { font-size: 18px; }
+}
+@media (max-width: 760px) and (max-height: 600px) and (orientation: portrait) {
+  #who, #map { display: none; }
+  #stage { --kin: 40px; }
+  #panel { gap: 5px; }
+  #cells button { height: 24px; }
+  #slider { margin-block: -3px; }
+  #groups button, #traits button { padding-block: 5px; }
+  #options button { flex-basis: 74px; }
+  #options, #options:not(:empty) { min-height: 98px; }
+}
+/* A phone on its side. */
+@media (max-height: 520px) and (orientation: landscape) {
+  #person { grid-template-columns: minmax(0, 1fr) minmax(340px, 54%); }
+  #panel { --side: 12px; gap: 5px; padding: 6px var(--side); }
+  #panel header h1, #who, #map { display: none; }
+  #cells button { height: 27px; }
+  #stage { --kin: 44px; }
+  #genome { gap: 4px; }
+  #note { font-size: 13px; line-height: 1.25; min-height: 2.5em; }
+  #editor { gap: 4px; flex: none; }
+  #groups button { padding-block: 4px; }
+  #traits button { padding-block: 3px; }
+  #options button { flex-basis: 74px; }
+  #options, #options:not(:empty) { min-height: 98px; }
+  #panel footer { padding-top: 6px; }
+  #panel footer button { padding-block: 5px; }
+  #people header { padding: 6px 14px; }
+  #people footer { padding: 6px 14px; }
+  #wall { row-gap: 5px; }
+  #people header p { display: none; }
+}
+
+#failure { max-width: 32em; margin: 20vh auto; padding: 24px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
