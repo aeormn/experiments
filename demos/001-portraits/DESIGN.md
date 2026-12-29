@@ -71,7 +71,9 @@ Traits belong to three layers:
 
 **Shared links depend on the generator.** Changing weights, or how random numbers
 are used, changes the people behind old links. Reordering traits or variants
-breaks saved edits, so add new ones at the end. Settle this before publishing.
+breaks saved edits, so add new ones at the end. The first version is published, so
+before changing the generator, decide whether old links should keep working. Each
+link starts with a version number (in [link.ts](src/link.ts)) that can tell them apart.
 
 ## How to judge it
 
