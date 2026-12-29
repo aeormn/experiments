@@ -8,7 +8,7 @@ design of the [portrait builder](../../components/portraits/DESIGN.md). The
 collection's rules are in the [main design document](../../DESIGN.md).
 
 First version: 2026-12-29. It began as part of
-[Procedural Portraits](../001-portraits/DESIGN.md).
+[Portrait](../001-portrait/DESIGN.md).
 
 ## The experience
 

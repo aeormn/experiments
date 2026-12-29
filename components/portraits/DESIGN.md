@@ -1,6 +1,6 @@
 # Portrait builder: design
 
-Makes a person and draws them. The [character editor](../../demos/001-portraits/DESIGN.md)
+Makes a person and draws them. The [character editor](../../demos/001-portrait/DESIGN.md)
 and the [family](../../demos/002-family/DESIGN.md) both use it, and a
 strategy game might one day. The rules for components are in the
 [main design document](../../DESIGN.md).

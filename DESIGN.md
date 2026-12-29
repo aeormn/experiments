@@ -9,7 +9,7 @@ A good experiment has a question visitors can investigate by changing
 something and observing the result. Keep features that deepen that question.
 Give an idea its own entry when it changes what the visitor is there to do.
 
-- **Procedural Portraits** is a character editor. It can grow into attire,
+- **Portrait** is a character editor. It can grow into attire,
   aging, and saved pictures.
 - **Family** follows genes through a family. It draws people with the
   same builder, but the visitor is there to experiment and not to make someone.
@@ -27,7 +27,8 @@ renumbering it or changing its address.
 
 Keep the gallery quiet and neutral. Lead with large, representative thumbnails,
 consistent typography, and one factual sentence per entry. Show the number,
-title, creation date, and last update. Order by newest creation first.
+title, creation date, and last update. Order by number, so that the first experiment
+comes first.
 
 Give each experiment its own visual identity and a discreet **← Experiments**
 link. Open on an interesting result. Make the first interaction obvious,
@@ -37,8 +38,8 @@ the seed and relevant settings.
 
 ## Repository and publishing
 
-- `gallery/` holds plain HTML and CSS. `scripts/` generates the index and
-  assembles the static site. Each `demos/NNN-slug/` is independently runnable.
+- `gallery/` holds plain HTML and CSS. `scripts/` generates the index, assembles the
+  static site, and serves everything locally. Each `demos/NNN-slug/` is independently runnable.
 - `components/` holds what several demos share, such as the portrait builder. See
   below.
 - Keep `thumbnail.webp` and `demo.json` beside each demo. The folder supplies
@@ -46,7 +47,7 @@ the seed and relevant settings.
 
 ```json
 {
-  "title": "Procedural Portraits",
+  "title": "Portrait",
   "description": "Explore how facial proportions shape a low-poly portrait.",
   "created": "2026-12-29",
   "updated": "2026-12-29",
@@ -69,6 +70,6 @@ Demos are self-contained for visitors, but they can share source code.
 
 On pushes to `main`, GitHub Actions builds only entries explicitly marked
 `"published": true`, generates the gallery from the same list, and deploys
-one static site to GitHub Pages. For example, `demos/001-portraits/` maps
-to `/experiments/001-portraits/`. Drafts stay out of the site. Their source
+one static site to GitHub Pages. For example, `demos/001-portrait/` maps
+to `/experiments/001-portrait/`. Drafts stay out of the site. Their source
 remains visible in a public repository.

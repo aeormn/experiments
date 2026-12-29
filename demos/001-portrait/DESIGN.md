@@ -1,4 +1,4 @@
-# Procedural Portraits: design
+# Portrait: design
 
 A character editor. You make one person with a memorable face and attire, and keep
 the picture. The question for visitors: **what makes a face this particular person?**
