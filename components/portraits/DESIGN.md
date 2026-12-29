@@ -9,8 +9,7 @@ strategy game might one day. The rules for components are in the
 
 ## Order of work
 
-1. Show the whole genome in [Family](../../demos/002-family/DESIGN.md), then inherited
-   features on the faces.
+1. Show the whole genome in [Family](../../demos/002-family/DESIGN.md).
 2. Replace the pictures in [Portrait](../../demos/001-portrait/DESIGN.md) with sliders.
 3. Stop parts from cutting through each other. See *Clipping*.
 4. Give the editor saved images and the first attire.
@@ -150,6 +149,9 @@ What grows is genetic. What is done with it is life.
 
 Growth limits style: a full beard on sparse growth covers only the chin, and one on a
 man of 18 hardly shows. Beards start at the chin and reach the cheeks last.
+
+*(Planned)* **Beards should vary more.** Among 300 older men, only about 5% had less than a
+quarter of the full density, so men who can hardly grow a beard are too rare.
 
 ## Skin and marks
 

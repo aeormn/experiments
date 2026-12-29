@@ -63,6 +63,12 @@ export function shuffle(seed: number, male: boolean): Shuffle {
 /** The strand that a child gets from this parent. */
 export const pass = (parent: Genome, from: Shuffle): Strand => Uint8Array.from(from, (side, i) => (side ? parent.father : parent.mother)[i]);
 
+/** A genome with one pair of chromosomes taken from another. */
+export function transplant(genome: Genome, donor: Genome, chromosome: number): Genome {
+  const taken = (own: Strand, other: Strand) => own.map((version, i) => (Math.floor(i / CHROMOSOME) === chromosome ? other[i] : version));
+  return { mother: taken(genome.mother, donor.mother), father: taken(genome.father, donor.father) };
+}
+
 /** Changed genes and their new versions. Places from 200 up are on the father's strand. */
 export type GeneEdits = Readonly<Record<number, number>>;
 

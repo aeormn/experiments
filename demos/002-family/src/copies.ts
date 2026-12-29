@@ -6,8 +6,8 @@ import { hasY, SEX, type Genome } from '../../../components/portraits/genetics';
 import { isShape, scale, shapeName, type GeneTrait } from '../../../components/portraits/traits';
 import { SIDES, type Relative, type Side } from './family';
 
-/** Each grandparent has a color, in two shades for their two copies. */
-export const COLORS = ['#5f93d4', '#a9c8f2', '#5fae6b', '#aee0b4', '#a878d0', '#dac0f2', '#cba936', '#f2e2a0'] as const;
+/** Each grandparent has a color, which everything that came from them has too. */
+export const COLORS = ['#6aa0e4', '#62b970', '#b584e0', '#d9b43c'] as const;
 export const grandparentOf = (source: number) => source >> 1;
 
 /** One strand as a genome that has it twice, to name a single copy. */
@@ -71,14 +71,9 @@ export function mixedIn({ origins }: Relative, side: Side, id: GeneTrait, main: 
   return places.length ? places.filter((place) => apart(origins[side][place], main)).length / places.length : 0;
 }
 
-/** Both sides as a strip of color, as wide as each part counts. */
-export function paint(pieces: readonly Piece[]): string {
-  let at = 0;
-  const total = pieces.reduce((sum, { weight }) => sum + weight, 0) || 1;
-  const stops = pieces.map(({ source, weight }) => {
-    const from = at;
-    at += (weight / total) * 100;
-    return `${COLORS[source]} ${from.toFixed(1)}% ${at.toFixed(1)}%`;
-  });
-  return `linear-gradient(to right, ${stops.join(', ')})`;
+/** How much of a feature came from each grandparent, one side at a time. */
+export function flowsOf(person: Relative, side: Side, id: GeneTrait): { from: number; weight: number }[] {
+  const found = new Map<number, number>();
+  for (const { source, weight } of piecesOf(person, side, id)) found.set(grandparentOf(source), (found.get(grandparentOf(source)) ?? 0) + weight);
+  return [...found].map(([from, weight]) => ({ from, weight }));
 }

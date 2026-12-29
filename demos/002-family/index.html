@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Three generations of a low-poly family. Reroll what each parent passes on, and see who changes." />
+    <meta name="description" content="Three generations of a low-poly family. Change a grandparent, and see who inherits it." />
     <meta name="theme-color" content="#16181d" />
     <title>Family</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23d9a066' d='M4 2h5v12l-5-4z'/><path fill='%236b4a3a' d='M9 2h3l1 6-4 6z'/></svg>" />
@@ -21,18 +21,19 @@
     <aside id="panel" aria-label="The chosen person">
       <header>
         <h2 id="name" aria-live="polite"></h2>
-        <p id="who"></p>
+        <div id="chance">
+          <button id="new" type="button" class="main" title="Someone else, unlike this person">New person</button>
+          <button id="part" type="button" title="Rerolls a small part of the genome. Each part has its turn before one repeats.">Small change</button>
+          <button id="again" type="button" class="main" title="Chance decides again what each parent passed on">Inherit again</button>
+        </div>
       </header>
       <nav id="groups" aria-label="Kinds of features"></nav>
       <nav id="traits" aria-label="Features"></nav>
       <div id="story">
-        <p id="summary" aria-live="polite"></p>
-        <div id="copies"></div>
+        <div id="copies" aria-live="polite"></div>
+        <p id="measure"></p>
+        <div id="bar" role="img"></div>
         <p id="remark"></p>
-      </div>
-      <div id="chance">
-        <button id="whole" type="button" class="main"></button>
-        <button id="one" type="button"></button>
       </div>
       <footer>
         <button id="undo" type="button">Undo</button>

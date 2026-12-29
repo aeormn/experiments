@@ -1,15 +1,15 @@
 /** The page: a family tree, and where one person's features came from. */
 
 import './style.css';
-import { COLORS, grandparentOf, isSilent, mainSource, mixedIn, nameOf, paint, piecesOf, shareOf } from './copies';
-import { castFamily, isGrandchild, isGrandparent, peopleOf, PLACES, rerollFeature, rerollHalves, rerollStranger, roleOf, SIDES, type Family, type Relative, type Side } from './family';
+import { COLORS, flowsOf, grandparentOf, isSilent, mainSource, mixedIn, nameOf, shareOf } from './copies';
+import { castFamily, inheritAgain, isGrandchild, isGrandparent, peopleOf, PLACES, rerollPart, rerollStranger, roleOf, SIDES, type Family, type Relative, type Side } from './family';
 import { decode, encode } from './link';
 import { redsOf } from '../../../components/portraits/genes';
 import { writeGenome } from '../../../components/portraits/genetics';
 import type { Part } from '../../../components/portraits/model/mesh';
 import { describe, relive, type Person } from '../../../components/portraits/person';
 import { DEFAULT_YAW, Studio, type View } from '../../../components/portraits/render';
-import type { GeneTrait } from '../../../components/portraits/traits';
+import { isShape, type GeneTrait } from '../../../components/portraits/traits';
 
 /** Room for tall hair above. */
 const RELATIVE: View = { center: [0, 0.02, 0], reach: 1.55, yaw: DEFAULT_YAW };
@@ -55,7 +55,6 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<H
 };
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const density = () => Math.min(2, window.devicePixelRatio || 1);
-const list = (words: string[]) => new Intl.ListFormat('en').format(words);
 
 function start(studio: Studio): void {
   const first = decode(location.hash);
@@ -95,6 +94,8 @@ function start(studio: Studio): void {
       const sitter = studio.sitter(next.person);
       studio.picture(sitter, RELATIVE, next.canvas);
       sitter.dispose();
+      const index = tree.findIndex(({ picture }) => picture === next.canvas);
+      document.querySelectorAll<HTMLCanvasElement>(`canvas[data-face='${index}']`).forEach(copyFace);
     }
     if (waiting.length) frame = requestAnimationFrame(draw);
   }
@@ -106,6 +107,7 @@ function start(studio: Studio): void {
   const tree = PLACES.map((_, index) => {
     const picture = element('canvas');
     const strip = element('i');
+    strip.hidden = isGrandparent(index);
     const button = element('button', { type: 'button' }, picture, strip);
     button.onclick = (event) => {
       if (index !== current) return select(index);
@@ -114,6 +116,8 @@ function start(studio: Studio): void {
       const topic = part && topicOf(part);
       if (topic) choose(topic.id);
     };
+    // A grandparent's color frames them, whatever is being followed.
+    if (isGrandparent(index)) button.style.setProperty('--own', COLORS[index]);
     $('tree').append(button);
     return { picture, strip, button, drawn: '' };
   });
@@ -130,7 +134,7 @@ function start(studio: Studio): void {
     tree.forEach((place, index) => {
       const { picture, strip, button } = place;
       const person = people[index];
-      strip.style.background = paint(SIDES.flatMap((side) => piecesOf(person, side, chosen)));
+      if (!isGrandparent(index)) strip.replaceChildren(...segments(person));
       button.setAttribute('aria-pressed', String(index === current));
       const names = SIDES.map((side) => nameOf(person, side, chosen));
       button.setAttribute('aria-label', `${describe(person, role(index))}. Carries ${noun()}: ${names.join(' and ')}.`);
@@ -147,38 +151,51 @@ function start(studio: Studio): void {
     $('same').setAttribute('aria-pressed', String(sameAge));
   }
 
-  /** Whether the line from this parent is on the way of something the chosen person got or passed on. */
-  function isFollowed(index: number, side: Side): boolean {
-    const source = mainSource(people[index], side, chosen);
-    if (source === null) return false;
-    if (index === current) return true;
-    if (isGrandparent(current)) return grandparentOf(source) === current;
-    const { parents } = PLACES[index];
-    if (isGrandchild(current)) return !isGrandchild(index) && SIDES.some((s) => PLACES[current].parents![s] === index && mainSource(people[current], s, chosen) === source);
-    return parents![side] === current;
+  /** The lines to follow: what the chosen person got, or what they passed on. */
+  function followed(index: number, side: Side): { from: number; weight: number }[] {
+    const parent = PLACES[index].parents![side];
+    if (index === current || parent === current) return flowsOf(people[index], side, chosen);
+    if (isGrandparent(current)) return flowsOf(people[index], side, chosen).filter(({ from }) => from === current);
+    // What the parents of the chosen person got, as far as it reached them.
+    if (!isGrandchild(current) || isGrandchild(index)) return [];
+    const onward = SIDES.find((s) => PLACES[current].parents![s] === index)!;
+    return flowsOf(people[current], onward, chosen).filter(({ from }) => from === parent);
   }
-  /** Draws a line from each parent to each child. The followed ones are in the color of the copy that came down. */
+  /** Draws a line from each parent to each child. The followed ones are as wide as what came down, in the color of who it came from. */
   function renderLines(): void {
     const box = (index: number) => {
       const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = tree[index].button;
       return { x: x + w / 2, top: y, bottom: y + h };
     };
+    const gap = box(4).top - box(0).bottom;
+    const widthOf = (weight: number) => Math.max(1.5, weight * gap * 0.34);
     const quiet: string[] = [];
     const lit: string[] = [];
-    PLACES.forEach(({ parents }, index) => {
-      if (!parents) return;
-      for (const side of SIDES) {
-        const [from, to] = [box(parents[side]), box(index)];
+    for (const [parent, side] of [[0, 'father'], [1, 'mother'], [2, 'father'], [3, 'mother'], [4, 'father'], [5, 'mother']] as const) {
+      const children = PLACES.flatMap(({ parents }, index) => (parents?.[side] === parent ? [{ index, flows: followed(index, side) }] : []));
+      // What came from each grandparent runs in a lane of its own.
+      const lanes = new Map<number, { width: number; at: number }>();
+      for (const { from, weight } of children.flatMap(({ flows }) => flows)) {
+        lanes.set(from, { width: Math.max(lanes.get(from)?.width ?? 0, widthOf(weight)), at: 0 });
+      }
+      let at = -[...lanes.values()].reduce((sum, { width }) => sum + width, 0) / 2;
+      for (const [, lane] of [...lanes].sort(([a], [b]) => a - b)) {
+        lane.at = at + lane.width / 2;
+        at += lane.width;
+      }
+      const alone = children.filter(({ flows }) => flows.length).length === 1;
+      for (const { index, flows } of children) {
+        const [from, to] = [box(parent), box(index)];
         const left = side === 'father';
         // The two parents of the grandchildren share a gap, so their lines run at different heights.
-        const level = isGrandchild(index) ? (left ? 0.34 : 0.66) : 0.5;
-        const y = Math.round(from.bottom + (to.top - from.bottom) * level);
-        const path = `M${from.x} ${from.bottom}V${y}H${to.x + (left ? -5 : 5)}V${to.top}`;
-        if (isFollowed(index, side)) lit.push(`<path d="${path}" stroke="${COLORS[mainSource(people[index], side, chosen)!]}"/>`);
-        else quiet.push(`<path d="${path}"/>`);
+        const level = from.bottom + gap * (isGrandchild(index) ? (left ? 0.32 : 0.68) : 0.5);
+        const end = to.x + (left ? -1 : 1) * gap * 0.14;
+        const path = (shift: number) => `M${from.x + shift} ${from.bottom}V${level + (alone && end > from.x ? -shift : shift)}H${end + shift}V${to.top}`;
+        if (!flows.length) quiet.push(`<path d="${path(0)}"/>`);
+        for (const { from: source, weight } of flows) lit.push(`<path d="${path(lanes.get(source)!.at)}" stroke="${COLORS[source]}" stroke-width="${widthOf(weight)}"/>`);
       }
-    });
-    $('lines').innerHTML = `<g class="quiet">${quiet.join('')}</g><g class="lit">${lit.join('')}</g>`;
+    }
+    $('lines').innerHTML = `<g class="quiet">${quiet.join('')}</g><g>${lit.join('')}</g>`;
   }
   /** Marks everyone who changed, unless the whole family is new. */
   function flash(earlier: readonly string[]): void {
@@ -231,96 +248,88 @@ function start(studio: Studio): void {
   function renderPanel(): void {
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const person = people[current];
-    const [name, age, ...features] = describe(person, role(current)).split(', ');
-    $('name').textContent = `${name}, ${age}`;
-    $('who').textContent = features.join(', ');
+    $('name').textContent = `${role(current)}, ${person.life.age.s}`;
+    for (const id of ['new', 'part']) $(id).hidden = !isGrandparent(current);
+    $('again').hidden = isGrandparent(current);
     const group = groupOf(chosen);
     $('groups').replaceChildren(...GROUPS.map((g) => tab(g.title, g === group, `group ${g.title}`, () => choose(g.topics[0].id))));
     $('traits').replaceChildren(...group.topics.map(({ id, tab: text }) => tab(text, id === chosen, `trait ${id}`, () => choose(id))));
-    $('summary').textContent = summary();
     $('copies').replaceChildren(...SIDES.map(isGrandparent(current) ? carried : inherited));
+    renderBar();
     $('remark').textContent = remark();
-    $('one').hidden = !isGrandparent(current);
-    $('one').textContent = `Reroll ${noun()}`;
-    $('whole').textContent = isGrandparent(current) ? 'New stranger' : 'Reroll both halves';
     $<HTMLButtonElement>('undo').disabled = history.length === 0;
     $<HTMLButtonElement>('reset').disabled = encode(family, 0) === encode(decode(origin)!.family, 0);
     if (focused) document.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   }
 
-  const his = () => (people[current].body.male ? 'his' : 'her');
-  const His = () => (people[current].body.male ? 'His' : 'Her');
-
-  /** Whose feature this mostly is. */
-  function summary(): string {
+  /** The parts of a feature, as wide as they count and in the color of who they came from. */
+  function segments(person: Relative): HTMLElement[] {
+    return SIDES.flatMap((side) =>
+      flowsOf(person, side, chosen).map(({ from, weight }) => {
+        const part = element('span');
+        part.style.cssText = `flex-grow:${weight};background:${COLORS[from]}`;
+        part.dataset.percent = `${Math.round(weight * 100)}%`;
+        return part;
+      }),
+    );
+  }
+  function renderBar(): void {
     const person = people[current];
-    const are = /s$/.test(noun()) && chosen !== 'freckles' ? 'are' : 'is';
     const shares = SIDES.map((side) => shareOf(person, side, chosen));
-    const names = SIDES.map((side) => nameOf(person, side, chosen));
-    if (shares[0] === null) return `${His()} ${noun()} adds up from many genes.`.replace('many genes', chosen === 'hairLoss' || chosen === 'greying' ? 'a few genes' : 'several genes');
-    if (names[0] === names[1]) return `Both copies are ${names[0]}, so it shows in full.`;
-    const strong = shares[0]! >= 0.5 ? 0 : 1;
-    if (shares[strong]! < 0.6) return `${His()} ${noun()} ${are} an even mix of ${names[0]} and ${names[1]}.`;
-    if (isGrandparent(current)) return `${His()} ${noun()} ${are} mostly ${names[strong]}. The ${names[1 - strong]} copy is mostly hidden.`;
-    const [side, source] = [SIDES[strong], mainSource(person, SIDES[strong], chosen)!];
-    // A grandchild's copy is known by whose it was. The parents have it from the person above them.
-    const owner = isGrandchild(current) ? `${his()} ${side}’s ${people[grandparentOf(source)].body.male ? 'father' : 'mother'}` : `${his()} ${side}`;
-    return `${His()} ${noun()} ${are} mostly from ${owner}.`;
+    const parts = segments(person);
+    const summed = shares[0] === null;
+    // Two percentages always add up to 100 and have an end of the bar each. More of them need room of their own.
+    if (!summed) parts[1].dataset.percent = `${100 - Math.round(shares[0]! * 100)}%`;
+    $('bar').replaceChildren(...parts);
+    $('bar').classList.toggle('summed', summed);
+    $('bar').setAttribute('aria-label', parts.map((part) => part.dataset.percent).join(' and '));
+    $('measure').textContent = summed ? 'Share of the genes' : 'How much shows';
   }
 
-  /** One row: the color of a copy, what it is, and where it came from or went. */
-  function row(side: Side, title: string, note: string, action?: Node): HTMLElement {
-    const person = people[current];
-    const share = shareOf(person, side, chosen);
-    const swatch = element('i');
-    swatch.style.background = isSilent(person, side, chosen) ? 'none' : paint(piecesOf(person, side, chosen));
-    const name = element('b', { textContent: nameOf(person, side, chosen) });
-    const shows = element('small', { textContent: share === null ? '' : `shows ${Math.round(share * 100)}%` });
-    const top = element('p', { className: 'title' }, element('span', { textContent: title }));
-    if (action) top.append(action);
-    return element('section', {}, top, element('p', { className: 'copy' }, swatch, name, shows), element('p', { className: 'note', textContent: note }));
+  /** A small copy of someone's portrait in the tree, ringed in their color if they are a grandparent. */
+  function face(index: number): HTMLCanvasElement {
+    const canvas = element('canvas', { className: 'face', width: 176, height: 176, title: role(index) });
+    canvas.dataset.face = String(index);
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', role(index));
+    if (isGrandparent(index)) canvas.style.setProperty('--own', COLORS[index]);
+    copyFace(canvas);
+    return canvas;
+  }
+  function copyFace(canvas: HTMLCanvasElement): void {
+    const { picture } = tree[Number(canvas.dataset.face)];
+    const size = Math.min(picture.width, picture.height) * 0.86;
+    canvas.getContext('2d')!.drawImage(picture, picture.width * 0.49 - size / 2, picture.height * 0.49 - size / 2, size, size, 0, 0, canvas.width, canvas.height);
   }
 
-  /** What one parent passed on. */
+  const his = () => (people[current].body.male ? 'his' : 'her');
+
+  /** What one parent passed on, and whose it was. */
   function inherited(side: Side): HTMLElement {
     const person = people[current];
     const source = mainSource(person, side, chosen);
-    const reroll = element('button', { type: 'button', textContent: 'Reroll', title: `Chance decides again what ${his()} ${side} passed on`, onclick: () => commit(rerollHalves(family, current, [side], randomSeed())) });
-    reroll.dataset.key = `reroll ${side}`;
-    reroll.setAttribute('aria-label', `Reroll what came from ${his()} ${side}`);
-    let note = 'The main gene is on the X. From his father he got a Y.';
-    if (source !== null) {
-      const parent = PLACES[current].parents![side];
-      // The parents choose between two copies of one person, and the grandchildren between two people.
-      const apart = isGrandchild(current) ? (a: number, b: number) => grandparentOf(a) !== grandparentOf(b) : (a: number, b: number) => a !== b;
-      const mixed = mixedIn(person, side, chosen, source, apart) > 0.2;
-      if (isGrandchild(current)) {
-        const [whose, other] = people[grandparentOf(source)].body.male ? ['grandfather', 'grandmother'] : ['grandmother', 'grandfather'];
-        note = `From the ${whose}${mixed ? `, with parts from the ${other}` : ''}.`;
-      } else {
-        const [a, b] = SIDES.map((s) => nameOf(people[parent], s, chosen));
-        const theirs = side === 'father' ? 'his' : 'her';
-        note = a === b ? `Both of ${theirs} copies are ${a}.` : `${side === 'father' ? 'He' : 'She'} also carries ${nameOf(person, side, chosen) === a ? b : a}${mixed ? ', and passed on parts of it' : ''}.`;
-      }
+    const name = element('b', { textContent: nameOf(person, side, chosen) });
+    if (source === null) return element('section', {}, name, element('p', { textContent: `The main gene is on the X. From ${his()} father he got a Y.` }));
+    const owner = grandparentOf(source);
+    const whose = isGrandchild(current) ? `${his()} ${side}’s ${people[owner].body.male ? 'father' : 'mother'}` : `${his()} ${side}`;
+    const section = element('section', {}, face(owner), name, element('p', { textContent: `from ${whose}` }));
+    // A strand can switch between the two grandparents in the middle of a feature.
+    if (isGrandchild(current) && mixedIn(person, side, chosen, source, (a, b) => grandparentOf(a) !== grandparentOf(b)) > 0.2) {
+      const { parents } = PLACES[PLACES[current].parents![side]];
+      const other = SIDES.map((s) => parents![s]).find((index) => index !== owner)!;
+      section.append(element('p', { className: 'also' }, element('span', { textContent: isShape(chosen) ? 'details from' : 'also from' }), face(other)));
     }
-    return row(side, `From ${his()} ${side}`, note, reroll);
+    return section;
   }
 
   /** One of the two copies of a grandparent, and who has it now. */
-  function carried(side: Side, i: number): HTMLElement {
+  function carried(side: Side): HTMLElement {
     const source = 2 * current + (side === 'father' ? 1 : 0);
-    if (isSilent(people[current], side, chosen)) return row(side, i ? 'Second copy' : 'First copy', 'The main gene is on the X. A man has only one.');
+    const name = element('b', { textContent: nameOf(people[current], side, chosen) });
+    if (isSilent(people[current], side, chosen)) return element('section', {}, name, element('p', { textContent: 'The main gene is on the X. A man has only one.' }));
     const reached = people.flatMap((person, index) => (!isGrandparent(index) && SIDES.some((s) => mainSource(person, s, chosen) === source) ? [index] : []));
-    const count = (word: string) => {
-      const n = reached.filter((index) => isGrandchild(index) && role(index) === word).length;
-      const all = people.filter((_, index) => isGrandchild(index) && role(index) === word).length;
-      const name = word.toLowerCase();
-      if (!n) return [];
-      if (n === all) return [n === 1 ? `the ${name}` : n === 2 ? `both ${name}s` : `all ${name}s`];
-      return [n === 1 ? `a ${name}` : `${['', '', 'two', 'three'][n]} ${name}s`];
-    };
-    const names = [...reached.filter((index) => !isGrandchild(index)).map((index) => `the ${role(index).toLowerCase()}`), ...count('Son'), ...count('Daughter')];
-    return row(side, i ? 'Second copy' : 'First copy', names.length ? `Went to ${list(names)}.` : 'Went to no one.');
+    const heirs = element('div', { className: 'heirs' }, ...reached.map(face));
+    return element('section', {}, name, element('p', { textContent: reached.length ? 'went to' : 'went to no one' }), heirs);
   }
 
   function remark(): string {
@@ -335,8 +344,9 @@ function start(studio: Studio): void {
 
   // Actions
 
-  $('one').onclick = () => commit(rerollFeature(family, current, chosen, randomSeed()));
-  $('whole').onclick = () => commit(isGrandparent(current) ? rerollStranger(family, current, randomSeed()) : rerollHalves(family, current, SIDES, randomSeed()));
+  $('new').onclick = () => commit(rerollStranger(family, current, randomSeed()));
+  $('part').onclick = () => commit(rerollPart(family, current, randomSeed()));
+  $('again').onclick = () => commit(inheritAgain(family, current, randomSeed()));
   $('all').onclick = () => commit(castFamily(randomSeed()), true);
   $('same').onclick = () => {
     sameAge = !sameAge;

@@ -11,7 +11,7 @@ Give an idea its own entry when it changes what the visitor is there to do.
 
 - **Portrait** is a character editor. It can grow into attire,
   aging, and saved pictures.
-- **Family** rerolls what people inherit and shows who changes. It draws people with the
+- **Family** changes grandparents and shows who inherits it. It draws people with the
   same builder, but the visitor is there to experiment and not to make someone.
   A dynasty simulator belongs elsewhere.
 - **Procedural Landscapes** lets visitors walk one region and tune its

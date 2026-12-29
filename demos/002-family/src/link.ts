@@ -1,9 +1,9 @@
 /** Writes the family, and who is chosen, to the address. Reads them back. */
 
-import { FEATURES, fits, isGrandparent, peopleOf, PLACES, type Family, type Slot, type Stranger } from './family';
+import { fits, isGrandparent, PARTS, peopleOf, PLACES, type Family, type Slot } from './family';
 
 /** Raise this when old links would be misread. They then open the first family instead. */
-const VERSION = '3';
+const VERSION = '4';
 
 /** Seeds are below 2^32, which fits in seven characters. */
 const write = (seed: number) => seed.toString(36).padStart(7, '0');
@@ -12,10 +12,10 @@ function read(text: string): number | null {
   return seed < 2 ** 32 ? seed : null;
 }
 
-/** A grandparent has one seed, and then a character and a seed for each rerolled feature. A descendant has two seeds. */
+/** A grandparent has one seed, and then a digit and a seed for each rerolled part. A descendant has two seeds. */
 function writeSlot(slot: Slot): string {
   if (!('seed' in slot)) return write(slot.father) + write(slot.mother);
-  return write(slot.seed) + FEATURES.flatMap((id, i) => (slot.features[id] === undefined ? [] : [i.toString(36) + write(slot.features[id])])).join('');
+  return write(slot.seed) + slot.changes.map(({ part, seed }) => part + write(seed)).join('');
 }
 function readSlot(text: string, index: number): Slot | null {
   const first = read(text.slice(0, 7));
@@ -26,13 +26,13 @@ function readSlot(text: string, index: number): Slot | null {
     return second === null ? null : { father: first, mother: second };
   }
   if (rest.length % 8) return null;
-  const features: Stranger['features'] = {};
+  const changes: { part: number; seed: number }[] = [];
   for (let i = 0; i < rest.length; i += 8) {
-    const [id, seed] = [FEATURES[parseInt(rest[i], 36)], read(rest.slice(i + 1, i + 8))];
-    if (!id || seed === null) return null;
-    features[id] = seed;
+    const [part, seed] = [Number(rest[i]), read(rest.slice(i + 1, i + 8))];
+    if (!PARTS[part] || seed === null || changes.some((change) => change.part === part)) return null;
+    changes.push({ part, seed });
   }
-  return { seed: first, features };
+  return { seed: first, changes };
 }
 
 export const encode = ({ lives, slots }: Family, chosen: number): string => [VERSION, write(lives), slots.map(writeSlot).join('~'), chosen].join('=');

@@ -1,6 +1,6 @@
 # Family: design
 
-A family ruled by chance. You reroll what someone inherited, see who changes, and read why.
+A family ruled by chance. You change a grandparent, see who changes with them, and read why.
 The question for visitors: **how does a
 face come from its genes, and what reaches the children?**
 
@@ -13,25 +13,35 @@ First version: 2026-12-29. It began as part of
 
 ## The experience
 
-Reroll one half of a child, and see what the other half still decides. Chance is the subject
+Change a grandparent a little, and see who gets it. Chance is the subject
 here, and deliberate design belongs in [Portrait](../001-portrait/DESIGN.md).
 
 - **The whole family is always in sight,** beside the panel on a desktop and above it on
   a phone. Four grandparents, two parents and four children stand in three rows. All frames
   have the same size and shape, and lines connect parents to children.
-- **Nothing is chosen, only rerolled.** For a parent or a child, that is what came from the
-  father, from the mother, or both. The half that isn't rerolled is held, so its part stays
-  visible. For a grandparent, it is a new stranger or only the chosen feature.
+- **Nothing is chosen, only rerolled,** and always for a whole person. The buttons stand by
+  the name, away from the features, which only decide what is being followed.
+  - A grandparent can become a **new person**, clearly unlike the old one and the other three.
+  - Or they get a **small change**: one or two of the ten pairs of chromosomes are rerolled,
+    which hold a few features. There are eight such parts, and each has its turn before one
+    repeats. A shape in the face always changes. New parts come from the same ancestry, so a
+    small change stays small.
+  - Parents and children **inherit again**: the same person in the same place, with a new
+    draw from both parents.
 - **Everyone who changed lights up for a moment,** so one reroll can be followed down the
   family.
-- **One feature is followed at a time.** A strip under each face shows whose copies that
-  person carries. Each grandparent has a color, in two shades for their two copies. The lines
-  that the copies of the chosen person traveled along take the same color.
-- **The panel explains it in words:** whose nose this mostly is, what each copy looks like,
-  how much of it shows, and where it came from or went.
-- **A feature can split.** Strands cross over, so a child can get part of a nose from each
-  grandparent. The strip and the panel both show it.
-- **Sex is inherited too.** Rerolling the father's half can turn a son into a daughter. The
+- **Each grandparent has one color,** always visible as their frame. Everything that came from
+  them has it too: the lines, the strip under a face, and the bar in the panel.
+- **One feature is followed at a time.** The strip under a face shows whose copies it is made
+  of. The lines of the chosen person are lit, and as thick as each copy counts.
+- **The panel explains it with faces.** Each copy has the face of the grandparent it came
+  from, and one wide bar shows how much of each copy shows. A grandparent has the faces of
+  those who got each copy instead.
+- **Features that add up from many genes,** such as skin tone, have no copy that wins. Their
+  bar shows the share of the genes from each grandparent.
+- **A feature can split.** Strands cross over, so a child can get the shape of a nose from one
+  grandparent and its details from another. The panel adds a second, small face.
+- **Sex is inherited too.** Inheriting again can turn a son into a daughter. The
   parents stay a man and a woman.
 - **Only genes change.** Age and haircut stay, or they would hide what the genes did. Lives
   are plain: average weight, no scars or moods, hair swept back to show the ears and the
@@ -49,28 +59,15 @@ here, and deliberate design belongs in [Portrait](../001-portrait/DESIGN.md).
 
 ## Planned
 
-In this order:
+**The whole genome.** Ten pairs of chromosomes, painted in the colors of the four
+grandparents. A grandparent has one color, a parent two, and a child is a mosaic. Pointing at
+a gene shows its feature, and pointing at a face shows its genes. On a reroll, the strands of
+the parents visibly cross over and form the new one. A small change lights up its part.
 
-1. **The whole genome.** Ten pairs of chromosomes, painted in the colors of the four
-   grandparents. A grandparent has one color, a parent two, and a child is a mosaic.
-   Pointing at a gene shows its feature, and pointing at a face shows its genes. On a
-   reroll, the strands of the parents visibly cross over and form the new one.
-2. **Highlights on the faces.** See below. This is the riskiest part, so try it on one
-   family before polishing it.
-
-**Highlights.** Choose someone, and the features they share by descent stay lit on their
-relatives while the rest of those faces dims. Dimming keeps the true colors, which a tint
-would spoil. It works in both directions: a grandparent shows what each descendant got.
-With no one chosen, the family looks normal.
-
-- A feature is **lit** when the copy shows in both people, and only **outlined** when one
-  of them carries it hidden. Otherwise the picture would claim a resemblance that isn't
-  there.
-- Measured on 250 families: the copy that shows most in a grandchild also shows most in
-  the grandparent it came from in 74% of cases. Of those, 76% have the same closest shape,
-  against 19% for the other grandparents.
-- It suits the eyes, brow, nose, mouth, ears, jaw, cheeks and hair. Skin tone, undertone,
-  freckles and frame have no place of their own on a face, so they belong in the genome.
+**Natural beards.** Everyone has stubble now, which hides how beards are inherited. Let them
+grow as the genes allow, but keep them short, because a full beard hides the jaw and mouth.
+Nearly beardless men should also be more common. See the
+[portrait builder](../../components/portraits/DESIGN.md).
 
 **Ages.** **Same age** stays for now. Once
 [children have a head of their own](../../components/portraits/DESIGN.md), the grandchildren
@@ -78,13 +75,8 @@ can differ more in age, some grown and some not.
 
 ### Open questions
 
-- How should a highlight treat a feature that came partly from two grandparents?
-- The shape and the color of the eyes share one place on the face, and so do the color,
-  texture and line of the hair. How do we tell them apart?
-- What does the panel say in words once the pictures and the genome explain most of it?
 - Do both the genome and ten faces fit on a phone?
-- Is swept-back hair right for everyone? It hides little, but makes the family look alike.
-- Is it still fun without deliberate edits?
+- Is it clear enough which features a small change touched?
 
 ### Later
 
@@ -107,17 +99,23 @@ A dynasty simulator belongs in its own experiment.
 
 ## Known weaknesses
 
-- A child is still hard to predict. The new controls ask for less prediction, but nobody has
-  judged them yet.
-- With the same haircut and calm face on everyone, siblings can look very alike.
-- The four colors have to be learned. Nothing on a face says which one is whose.
-- Rerolling one feature of a grandparent sometimes changes little, or reaches no one.
+- A small change can be hard to spot, especially when it is in the eyes or cheeks. It can
+  also reach no one.
+- The colors stand for people, but a visitor still has to notice that the frames, lines and
+  bars belong together.
+- The lines don't tell the two copies of a grandparent apart. Only the panel does.
 - Coloring is easier to trace than the shape of the face.
 
 ## Decided against
 
 - **Choosing copies.** Editing the genes of grandparents and routing single copies to the
   children took too many labels and controls, and nobody could tell what they would do.
+- **Rerolling one half of a child, or one feature of a grandparent.** The button stood beside
+  a feature but changed the whole person, so it seemed broken.
+- **Highlighting inherited features on the faces.** Choosing a feature and following its lines
+  says the same more clearly.
+- **Different haircuts.** The same one for everyone goes unnoticed, and makes telling men from
+  women a fair test of the faces.
 - **Mutations,** for now. They were rare and mostly invisible, but needed a color and an
   explanation. Without them, every gene leads back to a grandparent.
 - **Controls for weak genes.** They were the hardest part to understand, and the main idea
