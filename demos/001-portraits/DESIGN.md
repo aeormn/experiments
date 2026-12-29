@@ -1,7 +1,7 @@
 # Procedural Portraits: design
 
-Four unrelated people, side by side, whose features you can change one at a
-time. The question for visitors: **what makes a face this particular person?**
+One person at a time, whose features you can change one by one. A second view
+shows four unrelated people side by side. The question for visitors: **what makes a face this particular person?**
 
 First version: 2026-12-29. The collection's rules are in the
 [main design document](../../DESIGN.md).
@@ -22,16 +22,21 @@ now. The geometry and code here are new.
 
 ## The experience
 
-- The grid always shows two men and two women. Editing one never hides the
-  others, since comparing them is the point.
-- Click a feature on the selected face, or choose it in the panel. Options are
-  drawn on that same person, so a nose is judged in context.
+- **One person fills the page,** beside the panel on a desktop and above it on a
+  phone. A large face makes the strongest impression.
+- **The page never scrolls.** The features form four groups, with one set of
+  options visible at a time. On small screens the options are a row that slides
+  sideways.
+- Click a feature on the face, or choose it in the panel. Options are drawn on
+  that same person, so a nose is judged in context.
+- **All four** shows two men and two women. Choose one to change them. A family
+  could later use this view, with its own arrangement.
 - Randomize a feature, a person or all four. Locked features survive the first
   two kinds: a locked feature can't be rerolled, and it stays when the person is.
-- Undo steps back one change. Reset returns a person to how they were generated,
+- Undo steps back one change, and shows the person it affects. Reset returns a person to how they were generated,
   keeping features that were locked at the time.
-- The address holds all four people and every edit. Locks, head turns and the
-  selection are not saved.
+- The address holds all four people, every edit and who is open. Locks and head
+  turns are not saved.
 
 ## How a person is made
 
@@ -69,6 +74,10 @@ Traits belong to three layers:
   scars and age lines.
 - [render.ts](src/render.ts): light and framing. [main.ts](src/main.ts): the page.
 
+**Never copy from a WebGL canvas.** Firefox on Android gave the previous picture,
+so portraits swapped places. The large portrait is drawn directly on the page, and
+small pictures are read from memory.
+
 **Shared links depend on the generator.** Changing weights, or how random numbers
 are used, changes the people behind old links. Reordering traits or variants
 breaks saved edits, so add new ones at the end. The first version is published, so
@@ -88,7 +97,7 @@ link starts with a version number (in [link.ts](src/link.ts)) that can tell them
 - Age lines sometimes look drawn on rather than carved.
 - Several bold features at full strength can become caricature.
 - Hair, beards and coloring still do much of the work of telling people apart.
-- Only tested in Chrome.
+- Tested in Chrome and Firefox on a Mac, but not in Safari.
 
 ## Later
 

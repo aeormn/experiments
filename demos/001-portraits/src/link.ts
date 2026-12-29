@@ -1,4 +1,4 @@
-/** Writes the four people to the address, and reads them back. */
+/** Writes the four people, and who is open, to the address. Reads them back. */
 
 import { MALE, type Cast, type Choices } from './person';
 import { TRAIT_IDS, trait } from './traits';
@@ -33,12 +33,13 @@ function read(text: string): Choices | null {
   return choices;
 }
 
-export function encode(cast: Cast): string {
-  return `${VERSION}=${cast.map((s) => [s.seed.toString(36), write(s.kept), write(s.edits)].join('.')).join('~')}`;
+/** `open` is the person being edited, or null for the view of all four. */
+export function encode(cast: Cast, open: number | null = null): string {
+  return `${VERSION}=${cast.map((s) => [s.seed.toString(36), write(s.kept), write(s.edits)].join('.')).join('~')}${open === null ? '' : `=${open}`}`;
 }
 
-export function decode(hash: string): Cast | null {
-  const [version, body] = hash.replace(/^#/, '').split('=');
+export function decode(hash: string): { cast: Cast; open: number | null } | null {
+  const [version, body, who] = hash.replace(/^#/, '').split('=');
   if (version !== VERSION || !body) return null;
   const cast: Cast = [];
   for (const part of body.split('~')) {
@@ -48,5 +49,6 @@ export function decode(hash: string): Cast | null {
     if (!Number.isFinite(number) || !k || !e) return null;
     cast.push({ seed: number >>> 0, kept: k, edits: e });
   }
-  return cast.length === MALE.length ? cast : null;
+  if (cast.length !== MALE.length) return null;
+  return { cast, open: who !== undefined && MALE[Number(who)] !== undefined ? Number(who) : null };
 }

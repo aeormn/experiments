@@ -8,28 +8,49 @@
     <title>Procedural Portraits</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23d9a066' d='M4 2h5v12l-5-4z'/><path fill='%236b4a3a' d='M9 2h3l1 6-4 6z'/></svg>" />
   </head>
-  <body>
-    <main id="wall" aria-label="Four portraits"></main>
-    <aside id="panel" aria-label="Change the selected person">
+  <body data-view="person">
+    <div id="person">
+      <main id="stage">
+        <canvas id="portrait" tabindex="0" role="img"></canvas>
+        <a class="home" href="../">← Experiments</a>
+        <button id="everyone" type="button">All four</button>
+        <span id="hint"></span>
+      </main>
+      <aside id="panel" aria-label="Change this person">
+        <header>
+          <h1>Procedural Portraits</h1>
+          <p id="who" aria-live="polite"></p>
+        </header>
+        <nav id="groups" aria-label="Kinds of features"></nav>
+        <nav id="traits" aria-label="Features"></nav>
+        <section id="editor">
+          <div id="options"></div>
+          <label id="slider"><span></span><input type="range" /><output></output></label>
+          <div id="tools">
+            <button id="reroll" type="button"></button>
+            <label title="Keep this when you randomize the person"><input id="lock" type="checkbox" />Lock</label>
+          </div>
+        </section>
+        <footer>
+          <button id="recast" type="button" class="main">Randomize person</button>
+          <button class="undo" type="button">Undo</button>
+          <button id="reset" type="button">Reset</button>
+          <button class="copy" type="button">Copy link</button>
+        </footer>
+      </aside>
+    </div>
+    <main id="people">
       <header>
-        <a href="../">← Experiments</a>
-        <h1>Procedural Portraits</h1>
-        <p id="who" aria-live="polite"></p>
+        <a class="home" href="../">← Experiments</a>
+        <h2>Four strangers</h2>
       </header>
-      <nav id="sections" aria-label="Features"></nav>
-      <section id="editor"></section>
+      <div id="wall"></div>
       <footer>
-        <div>
-          <button id="person" class="main">Randomize person</button>
-          <button id="reset">Reset person</button>
-          <button id="undo">Undo</button>
-        </div>
-        <div>
-          <button id="all">Four new people</button>
-          <button id="copy">Copy link</button>
-        </div>
+        <button id="all" type="button" class="main">Four new people</button>
+        <button class="undo" type="button">Undo</button>
+        <button class="copy" type="button">Copy link</button>
       </footer>
-    </aside>
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

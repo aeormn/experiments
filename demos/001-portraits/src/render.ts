@@ -142,10 +142,12 @@ export class Studio {
   private readonly wall: THREE.ShaderMaterial;
   private readonly depth = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
   private readonly caster = new THREE.Raycaster();
-  private size = [0, 0];
+  /** Off-screen pictures, by size. */
+  private readonly targets = new Map<string, THREE.WebGLRenderTarget>();
 
-  constructor() {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+  /** Draws on `canvas` directly. Smaller pictures are read back from memory. */
+  constructor(private readonly canvas: HTMLCanvasElement) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.autoClear = false;
     this.shadow = new THREE.WebGLRenderTarget(1536, 1536, { depthTexture: new THREE.DepthTexture(1536, 1536, THREE.FloatType) });
     this.lamp.position.copy(LIGHT).multiplyScalar(7).add(new THREE.Vector3(0, -0.4, 0));
@@ -181,16 +183,8 @@ export class Studio {
     this.camera.updateMatrixWorld(true);
   }
 
-  /** Draws a person to a page canvas, which must already have its size. */
-  draw(sitter: Sitter, view: View, target: HTMLCanvasElement, hovered: Part | null = null): void {
-    const { width, height } = target;
-    if (!width || !height) return;
+  private paint(sitter: Sitter, view: View, width: number, height: number, target: THREE.WebGLRenderTarget | null, hovered: Part | null): void {
     const { renderer } = this;
-    // One canvas serves every size, since resizing it is slow.
-    if (width > this.size[0] || height > this.size[1]) {
-      this.size = [Math.max(width, this.size[0]), Math.max(height, this.size[1])];
-      renderer.setSize(this.size[0], this.size[1], false);
-    }
     this.aim(sitter, view, width / height);
     this.scene.add(sitter.group);
     this.material.uniforms.hovered.value = hovered ? PARTS.indexOf(hovered) : -1;
@@ -202,16 +196,53 @@ export class Studio {
     renderer.render(this.scene, this.lamp);
     this.scene.overrideMaterial = null;
 
-    renderer.setRenderTarget(null);
-    renderer.setViewport(0, 0, width, height);
-    renderer.setScissor(0, 0, width, height);
-    renderer.setScissorTest(true);
+    renderer.setRenderTarget(target);
     renderer.clear();
     renderer.render(this.backdrop, this.camera);
     renderer.render(this.scene, this.camera);
-    renderer.setScissorTest(false);
     this.scene.remove(sitter.group);
-    target.getContext('2d')!.drawImage(renderer.domElement, 0, this.size[1] - height, width, height, 0, 0, width, height);
+  }
+
+  /** Draws a person on the visible canvas, at the given size in pixels. */
+  show(sitter: Sitter, view: View, width: number, height: number, hovered: Part | null = null): void {
+    if (!width || !height) return;
+    if (this.canvas.width !== width || this.canvas.height !== height) this.renderer.setSize(width, height, false);
+    this.paint(sitter, view, width, height, null, hovered);
+  }
+
+  /**
+   * Draws a person to another canvas. The pixels are read from memory, because
+   * copying from a WebGL canvas gives the previous picture in Firefox on Android.
+   */
+  picture(sitter: Sitter, view: View, output: HTMLCanvasElement): void {
+    const { width, height } = output;
+    if (!width || !height) return;
+    const target = this.target(width, height);
+    this.paint(sitter, view, width, height, target, null);
+    const pixels = new Uint8Array(width * height * 4);
+    this.renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+    this.renderer.setRenderTarget(null);
+    // WebGL counts rows from the bottom.
+    const image = new ImageData(width, height);
+    const row = width * 4;
+    for (let y = 0; y < height; y++) image.data.set(pixels.subarray(y * row, (y + 1) * row), (height - 1 - y) * row);
+    output.getContext('2d')!.putImageData(image, 0, 0);
+  }
+
+  private target(width: number, height: number): THREE.WebGLRenderTarget {
+    const key = `${width} ${height}`;
+    let target = this.targets.get(key);
+    if (!target) {
+      // Resizing the window leaves old sizes behind.
+      if (this.targets.size >= 3) {
+        const [oldest] = this.targets;
+        oldest[1].dispose();
+        this.targets.delete(oldest[0]);
+      }
+      target = new THREE.WebGLRenderTarget(width, height, { samples: 4 });
+      this.targets.set(key, target);
+    }
+    return target;
   }
 
   /** The feature under a point, given from -1 to 1 across the picture. */

@@ -1,49 +1,78 @@
-/** The page: four portraits, and a panel that changes the selected one. */
+/** The page: one person to change, and a view of all four. */
 
 import './style.css';
 import { decode, encode } from './link';
 import type { Part } from './model/mesh';
 import { castFour, MALE, personOf, recast, reroll, type Cast, type Choice, type Person } from './person';
 import { DEFAULT_YAW, PORTRAIT, Studio, type Sitter, type View } from './render';
-import { FACE_TRAITS, TRAIT_IDS, trait, type TraitId } from './traits';
-
-/** What each part of the face lets you change, and how its options are framed. */
-interface Section {
-  title: string;
-  traits: readonly TraitId[];
-  view: View;
-}
+import { FACE_TRAITS, trait, type TraitId } from './traits';
 
 const view = (center: View['center'], reach: number, yaw = DEFAULT_YAW): View => ({ center, reach, yaw });
 const HEADSHOT = view([0, 0, 0], 1.5);
+const WHOLE: View = { ...PORTRAIT, yaw: DEFAULT_YAW };
 
-const SECTIONS: Record<Part, Section> = {
-  head: { title: 'Head', traits: ['head'], view: HEADSHOT },
-  jaw: { title: 'Jaw', traits: ['jaw'], view: view([0, -0.5, 0.35], 1.0) },
-  cheeks: { title: 'Cheeks', traits: ['cheeks'], view: view([0, -0.3, 0.35], 0.95) },
-  brow: { title: 'Brow', traits: ['brow'], view: view([0, 0.1, 0.6], 0.66) },
-  eyes: { title: 'Eyes', traits: ['eyes', 'eyeColor'], view: view([0, 0, 0.6], 0.6) },
-  nose: { title: 'Nose', traits: ['nose'], view: view([0, -0.24, 0.6], 0.66) },
-  mouth: { title: 'Mouth', traits: ['mouth'], view: view([0, -0.68, 0.6], 0.62) },
-  ears: { title: 'Ears', traits: ['ears'], view: view([0.7, -0.08, 0], 0.62, -0.75) },
-  build: { title: 'Build', traits: ['build'], view: { ...PORTRAIT, yaw: DEFAULT_YAW } },
-  skin: { title: 'Skin', traits: ['skinTone', 'complexion'], view: view([0, -0.15, 0.4], 0.95) },
-  hair: { title: 'Hair', traits: ['hair', 'hairTexture', 'hairColor'], view: { ...PORTRAIT, yaw: DEFAULT_YAW } },
-  beard: { title: 'Beard', traits: ['beard'], view: view([0, -0.6, 0.35], 1.15) },
-  age: { title: 'Age', traits: ['age'], view: HEADSHOT },
-  scar: { title: 'Scar', traits: ['scar'], view: view([0.08, -0.22, 0.5], 0.95) },
-};
-const ORDER = Object.keys(SECTIONS) as Part[];
-const available = (part: Part, male: boolean) => part !== 'beard' || male;
+/** What can be changed: its name on the tab and in a sentence, and how its options are framed. */
+interface Topic {
+  id: TraitId;
+  tab: string;
+  noun: string;
+  view: View;
+}
+const topic = (id: TraitId, tab: string, view: View, noun = tab.toLowerCase()): Topic => ({ id, tab, noun, view });
+
+const GROUPS: readonly { title: string; topics: readonly Topic[] }[] = [
+  {
+    title: 'Shape',
+    topics: [
+      topic('head', 'Head', HEADSHOT),
+      topic('jaw', 'Jaw', view([0, -0.5, 0.35], 1.0)),
+      topic('cheeks', 'Cheeks', view([0, -0.3, 0.35], 0.95)),
+      topic('ears', 'Ears', view([0.7, -0.08, 0], 0.62, -0.75)),
+      topic('build', 'Build', WHOLE),
+    ],
+  },
+  {
+    title: 'Features',
+    topics: [
+      topic('brow', 'Brow', view([0, 0.1, 0.6], 0.66)),
+      topic('eyes', 'Eyes', view([0, 0, 0.6], 0.6)),
+      topic('eyeColor', 'Eye color', view([0, 0, 0.6], 0.5)),
+      topic('nose', 'Nose', view([0, -0.24, 0.6], 0.66)),
+      topic('mouth', 'Mouth', view([0, -0.68, 0.6], 0.62)),
+    ],
+  },
+  {
+    title: 'Hair',
+    topics: [
+      topic('hair', 'Style', WHOLE, 'hairstyle'),
+      topic('hairTexture', 'Texture', WHOLE, 'hair texture'),
+      topic('hairColor', 'Color', WHOLE, 'hair color'),
+      topic('beard', 'Beard', view([0, -0.6, 0.35], 1.15)),
+    ],
+  },
+  {
+    title: 'Skin and life',
+    topics: [
+      topic('skinTone', 'Tone', view([0, -0.15, 0.4], 0.95), 'skin tone'),
+      topic('complexion', 'Complexion', view([0, -0.15, 0.4], 0.95)),
+      topic('age', 'Age', HEADSHOT),
+      topic('scar', 'Scar', view([0.08, -0.22, 0.5], 0.95)),
+    ],
+  },
+];
+const TOPICS = new Map(GROUPS.flatMap(({ topics }) => topics).map((t) => [t.id, t]));
+const groupOf = (id: TraitId) => GROUPS.find(({ topics }) => topics.some((t) => t.id === id))!;
+const topicOf = (part: Part): Topic => TOPICS.get(part === 'skin' ? 'skinTone' : part)!;
+const available = (id: TraitId, male: boolean) => id !== 'beard' || male;
 
 /** The faces a first visit opens on. */
 const OPENING = 11;
 /** Muted features are shown clearly in the options, or they would all look alike. */
 const CLEAR = 0.85;
+const SHAPES: ReadonlySet<TraitId> = new Set([...FACE_TRAITS, 'build']);
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-type Tag = 'button' | 'canvas' | 'div' | 'fieldset' | 'input' | 'label' | 'legend' | 'output' | 'p' | 'span';
-const element = <K extends Tag>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Node[]): HTMLElementTagNameMap[K] => {
+const element = <K extends 'button' | 'canvas' | 'p' | 'span'>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Node[]) => {
   const node = document.createElement(tag);
   Object.assign(node, props);
   node.append(...children);
@@ -52,343 +81,393 @@ const element = <K extends Tag>(tag: K, props: Partial<HTMLElementTagNameMap[K]>
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const density = () => Math.min(2, window.devicePixelRatio || 1);
 
-function start(studio: Studio): void {
-  let cast: Cast = decode(location.hash) ?? decode(encode(castFour(OPENING)))!;
-  let selected = 0;
-  let section: Part = 'nose';
+function start(studio: Studio, canvas: HTMLCanvasElement): void {
+  const first = decode(location.hash);
+  let cast: Cast = first?.cast ?? decode(encode(castFour(OPENING)))!.cast;
+  /** The person on the stage, and whether the view of all four covers them. */
+  let current = first?.open ?? 0;
+  let everyone = first !== null && first.open === null;
+  let chosen: TraitId = 'nose';
+  /** Earlier states, with who was open, so that undo shows what it changes. */
   const history: string[] = [];
-  const locks = MALE.map(() => new Set<Part>());
+  const locks = MALE.map(() => new Set<TraitId>());
+  const yaws = MALE.map(() => DEFAULT_YAW);
 
-  // Portraits
-
-  const portraits = MALE.map((male, index) => {
-    const canvas = element('canvas');
-    const hint = element('span', { className: 'hint' });
-    const button = element('button', { className: 'portrait', type: 'button' }, canvas, hint);
-    const portrait = {
-      index, male, canvas, hint, button,
-      person: null as unknown as Person, built: '', sitter: null as Sitter | null,
-      yaw: DEFAULT_YAW, hovered: null as Part | null, stale: true,
-    };
-    $('wall').append(button);
-
-    let drag: { x: number; yaw: number; moved: boolean } | null = null;
-    let dragged = false;
-    const partAt = (event: MouseEvent): Part | null => {
-      const box = canvas.getBoundingClientRect();
-      const [x, y] = [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
-      return portrait.sitter && studio.pick(portrait.sitter, viewOf(portrait), box.width / box.height, x * 2 - 1, 1 - y * 2);
-    };
-    const hover = (part: Part | null) => {
-      if (part === portrait.hovered) return;
-      portrait.hovered = part;
-      hint.textContent = part ? SECTIONS[part].title : '';
-      hint.classList.toggle('on', part !== null);
-      invalidate(portrait);
-    };
-    button.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0) return;
-      drag = { x: event.clientX, yaw: portrait.yaw, moved: false };
-      dragged = false;
-      button.setPointerCapture(event.pointerId);
-    });
-    button.addEventListener('pointermove', (event) => {
-      if (drag) {
-        const distance = event.clientX - drag.x;
-        if (Math.abs(distance) > 5) drag.moved = dragged = true;
-        if (!drag.moved) return;
-        hover(null);
-        turn(portrait, drag.yaw + (distance / canvas.clientWidth) * 2.6);
-      } else if (index === selected && event.pointerType === 'mouse') {
-        hover(partAt(event));
-      }
-    });
-    const release = () => (drag = null);
-    button.addEventListener('pointerup', release);
-    button.addEventListener('pointercancel', release);
-    button.addEventListener('pointerleave', () => hover(null));
-    button.addEventListener('dblclick', () => turn(portrait, DEFAULT_YAW));
-    button.addEventListener('click', (event) => {
-      if (dragged && event.detail > 0) return;
-      if (index !== selected) return select(index);
-      // A click from the keyboard has no position on the face.
-      const part = event.detail > 0 ? partAt(event) : null;
-      if (part) show(part);
-    });
-    button.addEventListener('keydown', (event) => {
-      const step = { ArrowLeft: -0.15, ArrowRight: 0.15 }[event.key];
-      if (!step) return;
-      event.preventDefault();
-      turn(portrait, portrait.yaw + step);
-    });
-    return portrait;
-  });
-  type Portrait = (typeof portraits)[number];
-
-  function viewOf(portrait: Portrait): View {
-    return { ...PORTRAIT, yaw: portrait.yaw };
-  }
-
-  function turn(portrait: Portrait, yaw: number): void {
-    portrait.yaw = Math.min(1.9, Math.max(-1.9, yaw));
-    invalidate(portrait);
-  }
+  const open = () => (everyone ? null : current);
+  const state = () => encode(cast, open());
+  const save = () => window.history.replaceState(null, '', `#${state()}`);
 
   // Drawing happens once per frame, and only for what changed.
 
+  let person: Person;
+  let sitter: Sitter | null = null;
+  let built = '';
+  let hovered: Part | null = null;
+  let stale = true;
   let frame = 0;
-  function invalidate(portrait?: Portrait): void {
-    if (portrait) portrait.stale = true;
-    frame ||= requestAnimationFrame(draw);
-  }
-
   /** Small pictures waiting to be drawn, a few per frame so that sliders stay smooth. */
   let waiting: { canvas: HTMLCanvasElement; person: Person; view: View }[] = [];
 
+  const stageView = (): View => ({ ...PORTRAIT, yaw: yaws[current] });
+  const invalidate = () => (frame ||= requestAnimationFrame(draw));
+  const redraw = () => {
+    stale = true;
+    invalidate();
+  };
+
   function draw(): void {
     frame = 0;
-    for (const portrait of portraits) {
-      if (!portrait.stale || !portrait.sitter) continue;
-      portrait.stale = false;
-      studio.draw(portrait.sitter, viewOf(portrait), portrait.canvas, portrait.hovered);
+    if (stale && !everyone && sitter) {
+      stale = false;
+      studio.show(sitter, stageView(), Math.round(canvas.clientWidth * density()), Math.round(canvas.clientHeight * density()), hovered);
     }
     const until = performance.now() + 14;
     while (waiting.length && performance.now() < until) {
-      const { canvas, person, view } = waiting.shift()!;
-      const sitter = studio.sitter(person);
-      studio.draw(sitter, view, canvas);
-      sitter.dispose();
+      const next = waiting.shift()!;
+      const small = studio.sitter(next.person);
+      studio.picture(small, next.view, next.canvas);
+      small.dispose();
     }
     if (waiting.length) invalidate();
   }
 
-  new ResizeObserver(() => {
-    for (const portrait of portraits) {
-      const { canvas } = portrait;
-      const [width, height] = [Math.round(canvas.clientWidth * density()), Math.round(canvas.clientHeight * density())];
-      if (canvas.width === width && canvas.height === height) continue;
-      [canvas.width, canvas.height] = [width, height];
-      portrait.stale = true;
+  // The stage
+
+  const hint = $('hint');
+  function hover(part: Part | null): void {
+    if (part === hovered) return;
+    hovered = part;
+    if (part) hint.textContent = topicOf(part).tab === 'Style' ? 'Hair' : topicOf(part).tab;
+    hint.classList.toggle('on', part !== null);
+    redraw();
+  }
+  function turn(yaw: number): void {
+    yaws[current] = Math.min(1.9, Math.max(-1.9, yaw));
+    redraw();
+  }
+  function partAt(event: MouseEvent): Part | null {
+    const box = canvas.getBoundingClientRect();
+    const [x, y] = [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
+    return sitter && studio.pick(sitter, stageView(), box.width / box.height, x * 2 - 1, 1 - y * 2);
+  }
+
+  let drag: { id: number; x: number; yaw: number } | null = null;
+  let dragged = false;
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    drag = { id: event.pointerId, x: event.clientX, yaw: yaws[current] };
+    dragged = false;
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (drag?.id === event.pointerId) {
+      const distance = event.clientX - drag.x;
+      if (Math.abs(distance) > 6) dragged = true;
+      if (!dragged) return;
+      hover(null);
+      turn(drag.yaw + (distance / Math.min(canvas.clientWidth, 700)) * 2.6);
+    } else if (event.pointerType === 'mouse') {
+      hover(partAt(event));
     }
-    // Resizing clears a canvas, so redraw before the browser shows it.
-    cancelAnimationFrame(frame);
-    draw();
-  }).observe($('wall'));
+  });
+  const release = () => (drag = null);
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointerleave', () => hover(null));
+  canvas.addEventListener('dblclick', () => turn(DEFAULT_YAW));
+  canvas.addEventListener('click', (event) => {
+    const part = dragged ? null : partAt(event);
+    if (part) choose(topicOf(part).id);
+  });
+  canvas.addEventListener('keydown', (event) => {
+    const step = { ArrowLeft: -0.15, ArrowRight: 0.15 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    turn(yaws[current] + step);
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    redraw();
+    renderOptions();
+  });
 
-  // State
+  // Everyone
 
-  /** Rebuilds the people who changed. */
-  function refresh(): void {
-    for (const portrait of portraits) {
-      const key = JSON.stringify(cast[portrait.index]);
-      if (key === portrait.built) continue;
-      portrait.built = key;
-      portrait.person = personOf(cast[portrait.index], portrait.index);
-      portrait.sitter?.dispose();
-      portrait.sitter = studio.sitter(portrait.person);
-      portrait.button.setAttribute('aria-label', describe(portrait.person));
-      invalidate(portrait);
-    }
-    for (const portrait of portraits) portrait.button.setAttribute('aria-pressed', String(portrait.index === selected));
-    $('who').textContent = describe(portraits[selected].person);
-    $<HTMLButtonElement>('undo').disabled = history.length === 0;
-    $<HTMLButtonElement>('reset').disabled = Object.keys(cast[selected].edits).length === 0;
-  }
-
-  function save(): void {
-    window.history.replaceState(null, '', `#${encode(cast)}`);
-  }
-
-  /** Every change passes through here. The link is the state, so both always agree. */
-  function commit(next: Cast, before = encode(cast)): void {
-    const text = encode(next);
-    cast = decode(text)!;
-    if (text !== before) history.push(before);
-    if (history.length > 200) history.shift();
-    save();
-    refresh();
-    renderPanel();
-  }
-
-  const replaceSlot = (slot: Cast[number]) => cast.map((old, i) => (i === selected ? slot : old));
-  const withEdits = (edits: Cast[number]['edits']) => {
-    const slot = cast[selected];
-    return replaceSlot({ ...slot, edits: { ...slot.edits, ...edits } });
-  };
-
-  function select(index: number): void {
-    selected = index;
-    if (!available(section, MALE[index])) section = 'jaw';
-    refresh();
-    renderPanel();
-  }
-
-  function show(part: Part): void {
-    if (!available(part, MALE[selected])) return;
-    section = part;
-    renderPanel();
-    $('editor').scrollTop = 0;
-  }
-
-  // Panel
-
-  function renderPanel(): void {
-    const { person } = portraits[selected];
-    const locked = locks[selected];
-    const { title, traits, view } = SECTIONS[section];
-    waiting = [];
-
-    const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
-    $('sections').replaceChildren(
-      ...ORDER.filter((part) => available(part, person.male)).map((part) => {
-        const button = element('button', { type: 'button', textContent: SECTIONS[part].title, onclick: () => show(part) });
-        button.dataset.key = `section ${part}`;
-        button.setAttribute('aria-pressed', String(part === section));
-        if (locked.has(part)) {
-          button.classList.add('locked');
-          button.title = 'Locked';
-        }
-        return button;
-      }),
-    );
-
-    const lock = element('input', { type: 'checkbox', checked: locked.has(section) });
-    lock.dataset.key = 'lock';
-    lock.onchange = () => {
-      if (lock.checked) locked.add(section);
-      else locked.delete(section);
-      renderPanel();
-    };
-    const randomize = element('button', {
-      type: 'button', textContent: `Randomize ${title.toLowerCase()}`, disabled: locked.has(section),
-      onclick: () => commit(withEdits(reroll(person, traits, randomSeed()))),
+  const wall = MALE.map((_, index) => {
+    const picture = element('canvas');
+    const button = element('button', { type: 'button', onclick: () => show(index) }, picture);
+    $('wall').append(button);
+    return { picture, button, drawn: '' };
+  });
+  function renderWall(): void {
+    wall.forEach((place, index) => {
+      const { picture, button } = place;
+      const [width, height] = [Math.round(button.clientWidth * density()), Math.round(button.clientHeight * density())];
+      const key = `${width} ${height} ${JSON.stringify(cast[index])}`;
+      if (key === place.drawn || !width || !height) return;
+      place.drawn = key;
+      const who = personOf(cast[index], index);
+      button.setAttribute('aria-label', `Change ${describe(who)}`);
+      if (picture.width !== width || picture.height !== height) [picture.width, picture.height] = [width, height];
+      waiting = waiting.filter((next) => next.canvas !== picture);
+      waiting.push({ canvas: picture, person: who, view: WHOLE });
     });
-    randomize.dataset.key = 'randomize';
-    const label = element('label', { title: 'Keep this when you randomize the person' }, lock, new Text('Lock'));
-    $('editor').replaceChildren(element('div', { className: 'tools' }, randomize, label), ...traits.map((id) => field(id, person, view)));
-    if (focused) document.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
     invalidate();
   }
 
-  function field(id: TraitId, person: Person, view: View): HTMLElement {
-    const { title, variants, strength } = trait(id);
-    const current = person.traits[id];
-    const set = element('fieldset', {}, element('legend', { textContent: title }));
+  // Changes
 
-    if (variants.length > 1) {
-      // Facial features need a closer look than hair or color.
-      const large = FACE_AND_BUILD.has(id);
-      const options = element('div', { className: large ? 'options large' : 'options' });
-      const size = (large ? 106 : 78) * density();
-      variants.forEach((variant, v) => {
-        const s = v === current.v || !strength || id === 'skinTone' ? current.s : Math.max(CLEAR, current.s);
-        const choice: Choice = { v, s };
-        const canvas = element('canvas', { width: size, height: size });
-        const button = element('button', { type: 'button', onclick: () => commit(withEdits({ [id]: choice })) }, canvas, element('span', { textContent: variant.name }));
-        button.dataset.key = `${id} ${v}`;
-        button.setAttribute('aria-pressed', String(v === current.v));
-        options.append(button);
-        waiting.push({ canvas, person: { ...person, traits: { ...person.traits, [id]: choice } }, view });
-      });
-      set.append(options);
+  /** Rebuilds the person on the stage if they changed. */
+  function refresh(): void {
+    const key = `${current} ${JSON.stringify(cast[current])}`;
+    if (key !== built) {
+      built = key;
+      person = personOf(cast[current], current);
+      sitter?.dispose();
+      sitter = studio.sitter(person);
+      stale = true;
     }
-
-    // A strength means nothing for a plain feature or a missing scar.
-    const works = !FACE_AND_BUILD.has(id) || Object.keys(variants[current.v].shape).length > 0;
-    const absent = (id === 'scar' && current.v === 0) || (id === 'complexion' && current.v === 0);
-    if (strength && works && !absent) {
-      const years = id === 'age';
-      const span = strength.max - strength.min;
-      const read = (s: number) => (years ? String(Math.round(s)) : `${Math.round(((s - strength.min) / span) * 100)}%`);
-      const input = element('input', { type: 'range', min: String(strength.min), max: String(strength.max), step: years ? '1' : '0.01' });
-      input.value = String(current.s);
-      input.dataset.key = `${id} strength`;
-      const output = element('output', { textContent: read(current.s) });
-      let before: string | null = null;
-      input.oninput = () => {
-        before ??= encode(cast);
-        const s = Number(input.value);
-        output.textContent = read(s);
-        cast = withEdits({ [id]: { v: current.v, s } });
-        refresh();
-      };
-      // One undo step for the whole drag.
-      input.onchange = () => {
-        if (before !== null) commit(cast, before);
-        before = null;
-      };
-      set.append(element('label', { className: 'slider' }, new Text(strength.label), input, output));
-    }
-    return set;
+    const words = describe(person);
+    $('who').textContent = words;
+    canvas.setAttribute('aria-label', `${words}. Arrow keys turn the head.`);
+    document.querySelectorAll<HTMLButtonElement>('.undo').forEach((button) => (button.disabled = history.length === 0));
+    $<HTMLButtonElement>('reset').disabled = Object.keys(cast[current].edits).length === 0;
+    invalidate();
   }
+
+  function render(): void {
+    document.body.dataset.view = everyone ? 'people' : 'person';
+    if (!available(chosen, MALE[current])) chosen = 'hair';
+    refresh();
+    if (everyone) renderWall();
+    else renderPanel();
+  }
+
+  /** Every change passes through here. The link is the state, so both always agree. */
+  function commit(next: Cast, before = state()): void {
+    cast = decode(encode(next))!.cast;
+    if (state() !== before) history.push(before);
+    if (history.length > 200) history.shift();
+    save();
+    render();
+  }
+  const replace = (slot: Cast[number]) => cast.map((old, i) => (i === current ? slot : old));
+  const withEdit = (id: TraitId, choice: Choice) => replace({ ...cast[current], edits: { ...cast[current].edits, [id]: choice } });
+
+  /** Opens one person, or everyone. */
+  function show(index: number | null): void {
+    everyone = index === null;
+    if (index !== null) current = index;
+    hovered = null;
+    hint.classList.remove('on');
+    stale = true;
+    waiting = [];
+    wall.forEach((place) => (place.drawn = ''));
+    save();
+    render();
+    (index === null ? wall[current].button : canvas).focus({ preventScroll: true });
+  }
+
+  function choose(id: TraitId): void {
+    if (!available(id, MALE[current])) return;
+    chosen = id;
+    renderPanel();
+  }
+
+  // The panel
+
+  function tab(text: string, pressed: boolean, locked: boolean, key: string, onclick: () => void): HTMLButtonElement {
+    const button = element('button', { type: 'button', textContent: text, onclick });
+    button.setAttribute('aria-pressed', String(pressed));
+    button.dataset.key = key;
+    if (locked) {
+      button.classList.add('locked');
+      button.title = 'Locked';
+    }
+    return button;
+  }
+
+  function renderPanel(): void {
+    const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
+    const locked = locks[current];
+    const group = groupOf(chosen);
+    $('groups').replaceChildren(
+      ...GROUPS.map((g) => tab(g.title, g === group, g !== group && g.topics.some(({ id }) => locked.has(id)), `group ${g.title}`, () => choose(g.topics[0].id))),
+    );
+    $('traits').replaceChildren(
+      ...group.topics.filter(({ id }) => available(id, person.male)).map(({ id, tab: text }) => tab(text, id === chosen, locked.has(id), `trait ${id}`, () => choose(id))),
+    );
+    const { noun } = TOPICS.get(chosen)!;
+    $('reroll').textContent = `Randomize ${noun}`;
+    $<HTMLButtonElement>('reroll').disabled = locked.has(chosen);
+    $<HTMLInputElement>('lock').checked = locked.has(chosen);
+    renderOptions();
+    renderSlider();
+    if (focused) document.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
+  }
+
+  /** The options stay in place while only their pictures change, so nothing flickers. */
+  let listed = '';
+  function renderOptions(): void {
+    const { variants, strength } = trait(chosen);
+    const box = $('options');
+    const key = `${current} ${chosen}`;
+    const fresh = key !== listed;
+    listed = key;
+    if (fresh) {
+      box.replaceChildren(
+        ...(variants.length > 1 ? variants : []).map((variant, v) => {
+          const button = element('button', { type: 'button', title: variant.name }, element('canvas'), element('span', { textContent: variant.name }));
+          button.dataset.key = `${chosen} ${v}`;
+          return button;
+        }),
+      );
+    }
+    waiting = [];
+    const now = person.traits[chosen];
+    const size = Math.round(((box.querySelector('canvas')?.clientWidth ?? 0) || 100) * density());
+    const { view } = TOPICS.get(chosen)!;
+    const id = chosen;
+    [...box.children].forEach((child, v) => {
+      const button = child as HTMLButtonElement;
+      const s = v === now.v || !strength || id === 'skinTone' ? now.s : Math.max(CLEAR, now.s);
+      const picture = button.querySelector('canvas')!;
+      if (picture.width !== size) picture.width = picture.height = size;
+      button.setAttribute('aria-pressed', String(v === now.v));
+      button.onclick = () => commit(withEdit(id, { v, s }));
+      waiting.push({ canvas: picture, person: { ...person, traits: { ...person.traits, [id]: { v, s } } }, view });
+      if (fresh && v === now.v) box.scrollLeft = button.offsetLeft - box.offsetLeft - (box.clientWidth - button.offsetWidth) / 2;
+    });
+    invalidate();
+  }
+
+  let before: string | null = null;
+  function renderSlider(): void {
+    const { variants, strength } = trait(chosen);
+    const now = person.traits[chosen];
+    // A strength means nothing for a plain feature, clear skin or a missing scar.
+    const plain = SHAPES.has(chosen) ? Object.keys(variants[now.v].shape).length === 0 : (chosen === 'scar' || chosen === 'complexion') && now.v === 0;
+    $('slider').classList.toggle('off', !strength || plain);
+    if (!strength) return;
+    const input = $('slider').querySelector('input')!;
+    Object.assign(input, { min: String(strength.min), max: String(strength.max), step: chosen === 'age' ? '1' : '0.01' });
+    input.value = String(now.s);
+    $('slider').querySelector('span')!.textContent = strength.label;
+    readSlider();
+  }
+  function readSlider(): void {
+    const { min, max } = trait(chosen).strength!;
+    const { s } = person.traits[chosen];
+    $('slider').querySelector('output')!.textContent = chosen === 'age' ? String(Math.round(s)) : `${Math.round(((s - min) / (max - min)) * 100)}%`;
+  }
+  const slider = $('slider').querySelector('input')!;
+  slider.oninput = () => {
+    before ??= state();
+    cast = withEdit(chosen, { v: person.traits[chosen].v, s: Number(slider.value) });
+    refresh();
+    readSlider();
+  };
+  // One undo step for the whole drag.
+  slider.onchange = () => {
+    if (before === null) return;
+    const from = before;
+    before = null;
+    commit(cast, from);
+  };
 
   // Actions
 
-  $('person').onclick = () => {
-    const held = [...locks[selected]].flatMap((part) => [...SECTIONS[part].traits]);
-    commit(replaceSlot(recast(cast, selected, held, randomSeed())));
+  $('everyone').onclick = () => show(null);
+  $('reroll').onclick = () => {
+    const choice = reroll(person, [chosen], randomSeed())[chosen];
+    if (choice) commit(withEdit(chosen, choice));
   };
-  $('reset').onclick = () => commit(replaceSlot({ ...cast[selected], edits: {} }));
+  $('lock').onchange = () => {
+    if ($<HTMLInputElement>('lock').checked) locks[current].add(chosen);
+    else locks[current].delete(chosen);
+    renderPanel();
+  };
+  $('recast').onclick = () => commit(replace(recast(cast, current, [...locks[current]], randomSeed())));
+  $('reset').onclick = () => commit(replace({ ...cast[current], edits: {} }));
   $('all').onclick = () => {
     locks.forEach((set) => set.clear());
     commit(castFour(randomSeed()));
   };
+
+  function restore(text: string): void {
+    const past = decode(text);
+    if (!past) return;
+    cast = past.cast;
+    everyone = past.open === null;
+    if (past.open !== null) current = past.open;
+    stale = true;
+    save();
+    render();
+  }
   const undo = () => {
     const last = history.pop();
-    if (!last) return;
-    cast = decode(last)!;
-    save();
-    refresh();
-    renderPanel();
+    if (last) restore(last);
   };
-  $('undo').onclick = undo;
+  document.querySelectorAll<HTMLButtonElement>('.undo').forEach((button) => (button.onclick = undo));
   window.addEventListener('keydown', (event) => {
     if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.key.toLowerCase() !== 'z') return;
     event.preventDefault();
     undo();
   });
-  let copied = 0;
-  $('copy').onclick = async () => {
-    save();
-    const done = await navigator.clipboard.writeText(location.href).then(() => true, () => false);
-    $('copy').textContent = done ? 'Link copied' : 'Copy it from the address bar';
-    clearTimeout(copied);
-    copied = window.setTimeout(() => ($('copy').textContent = 'Copy link'), 2000);
-  };
+  document.querySelectorAll<HTMLButtonElement>('.copy').forEach((button) => {
+    let timer = 0;
+    button.onclick = async () => {
+      save();
+      const done = await navigator.clipboard?.writeText(location.href).then(() => true, () => false);
+      button.textContent = done ? 'Copied' : 'Use address';
+      clearTimeout(timer);
+      timer = window.setTimeout(() => (button.textContent = 'Copy link'), 2000);
+    };
+  });
   // Opening another shared link in the same tab.
   window.addEventListener('hashchange', () => {
-    const next = decode(location.hash);
-    if (next) commit(next);
-    else save();
+    if (!decode(location.hash)) return save();
+    const from = state();
+    restore(location.hash);
+    if (state() !== from) history.push(from);
+    refresh();
   });
 
-  refresh();
-  renderPanel();
-}
+  const observer = new ResizeObserver(() => {
+    if (everyone) return renderWall();
+    // Resizing clears a canvas, so redraw before the browser shows it.
+    stale = true;
+    cancelAnimationFrame(frame);
+    draw();
+    const picture = $('options').querySelector('canvas');
+    if (picture && picture.width !== Math.round(picture.clientWidth * density())) renderOptions();
+  });
+  observer.observe($('stage'));
+  observer.observe($('wall'));
 
-const FACE_AND_BUILD: ReadonlySet<TraitId> = new Set([...FACE_TRAITS, 'build']);
+  render();
+}
 
 /** A short description, led by what stands out. */
 function describe(person: Person): string {
   const { traits, male } = person;
   const name = (id: TraitId) => trait(id).variants[traits[id].v].name;
-  const nouns: Partial<Record<TraitId, string>> = { head: 'head', jaw: 'jaw', cheeks: 'cheeks', brow: 'brow', eyes: 'eyes', nose: 'nose', mouth: 'mouth', ears: 'ears' };
-  const bold = TRAIT_IDS.filter((id) => nouns[id] && traits[id].s >= 0.99 && Object.keys(trait(id).variants[traits[id].v].shape).length)
+  const bold = FACE_TRAITS.filter((id) => traits[id].s >= 0.99 && Object.keys(trait(id).variants[traits[id].v].shape).length)
     .sort((a, b) => traits[b].s - traits[a].s)
     .slice(0, 3)
-    .map((id) => `${name(id)} ${nouns[id]}`);
+    .map((id) => `${name(id)} ${id}`);
   if (traits.scar.v) bold.push(`a scar ${name('scar')}`);
   return [`${male ? 'Man' : 'Woman'}, ${Math.round(traits.age.s)}`, ...bold].join(', ');
 }
 
-function open(): Studio | null {
+function open(canvas: HTMLCanvasElement): Studio | null {
   try {
-    return new Studio();
+    return new Studio(canvas);
   } catch {
     return null;
   }
 }
 
-const studio = open();
-if (studio) start(studio);
+const canvas = $<HTMLCanvasElement>('portrait');
+const studio = open(canvas);
+if (studio) start(studio, canvas);
 else document.body.replaceChildren(element('p', { id: 'failure', textContent: 'These portraits are drawn with WebGL, which this browser has turned off or does not support.' }));
