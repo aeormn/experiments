@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Change one feature at a time and see what makes a low-poly face a particular person." />
+    <meta name="theme-color" content="#16181d" />
+    <title>Procedural Portraits</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23d9a066' d='M4 2h5v12l-5-4z'/><path fill='%236b4a3a' d='M9 2h3l1 6-4 6z'/></svg>" />
+  </head>
+  <body>
+    <main id="wall" aria-label="Four portraits"></main>
+    <aside id="panel" aria-label="Change the selected person">
+      <header>
+        <a href="../">← Experiments</a>
+        <h1>Procedural Portraits</h1>
+        <p id="who" aria-live="polite"></p>
+      </header>
+      <nav id="sections" aria-label="Features"></nav>
+      <section id="editor"></section>
+      <footer>
+        <div>
+          <button id="person" class="main">Randomize person</button>
+          <button id="reset">Reset person</button>
+          <button id="undo">Undo</button>
+        </div>
+        <div>
+          <button id="all">Four new people</button>
+          <button id="copy">Copy link</button>
+        </div>
+      </footer>
+    </aside>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

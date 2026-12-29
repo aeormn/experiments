@@ -1,0 +1,34 @@
+/** Puts a whole person together. The same person always gives the same geometry. */
+
+import type { Person } from '../person';
+import { faceOf } from './face';
+import { beard, hair, stubble } from './hair';
+import { bust, ears, eyebrows, eyes, Head, skin } from './head';
+import { lines, scar } from './marks';
+import { Mesh } from './mesh';
+
+export interface Bust {
+  head: Head;
+  body: Mesh;
+}
+
+export function build(person: Person): Bust {
+  const head = new Head(faceOf(person));
+  const body = new Mesh();
+  skin(body, head, stubble(head));
+  ears(body, head);
+  eyebrows(body, head);
+  bust(body, head);
+  lines(body, head);
+  scar(body, head);
+  beard(body, head);
+  hair(body, head);
+  return { head, body };
+}
+
+/** The eyes are separate, because they move whenever the head turns. */
+export function buildEyes(head: Head, yaw: number): Mesh {
+  const mesh = new Mesh();
+  eyes(mesh, head, yaw);
+  return mesh;
+}
