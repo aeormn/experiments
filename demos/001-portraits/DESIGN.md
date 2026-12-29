@@ -24,8 +24,9 @@ now. The geometry and code here are new.
 
 - **One person fills the page,** beside the panel on a desktop and above it on a
   phone. A large face makes the strongest impression.
-- **The page never scrolls.** The features form four groups, with one set of
-  options visible at a time. On small screens the options are a row that slides
+- **The page never scrolls.** The features form five groups, with one set of
+  options visible at a time. Four hold what people are born with or wear, and
+  **Life** holds what happened to them. On small screens the options are a row that slides
   sideways.
 - Click a feature on the face, or choose it in the panel. Options are drawn on
   that same person, so a nose is judged in context.
@@ -46,13 +47,21 @@ Traits belong to three layers:
 
 | Layer | Contains | Can be inherited later |
 |---|---|---|
-| Born | Bone structure, features, build, coloring, hair texture | Yes |
-| Lived | Age, scars | No |
+| Born | Bone structure, features, frame, coloring, freckles, hair texture | Yes |
+| Lived | Age, weight, condition of the skin, scars, a broken nose | No |
 | Worn | Hairstyle, beard | No |
 
 - **Designed shapes, not raw sliders.** A trait is a named shape, such as a
   hooked nose, and a strength. This keeps faces describable and lets traits be
   passed on.
+- **Some features are scales.** Skin tone, frame and weight have no kinds, only
+  more or less. Their pictures are places along the scale, and the slider reaches
+  everything between them.
+- **Skin is pigment over a pale base.** Melanin sets how dark it is, and undertone
+  is a small shift. Melanin also hides blood, so blushing shows less on dark skin.
+  Other pigments could be added for other kinds of people.
+- **Life changes what birth gave.** Any nose can be broken, and weather tans the
+  skin and deepens some lines without touching the inherited tone.
 - **One or two features stand out.** The generator keeps the rest quieter. An
   edited feature always shows at the strength you chose.
 - **Ancestry is a set of tendencies.** It makes some features and colors more
@@ -78,11 +87,10 @@ Traits belong to three layers:
 so portraits swapped places. The large portrait is drawn directly on the page, and
 small pictures are read from memory.
 
-**Shared links depend on the generator.** Changing weights, or how random numbers
-are used, changes the people behind old links. Reordering traits or variants
-breaks saved edits, so add new ones at the end. The first version is published, so
-before changing the generator, decide whether old links should keep working. Each
-link starts with a version number (in [link.ts](src/link.ts)) that can tell them apart.
+**Old links don't have to keep working for now.** Any change to the generator, or
+to the order of traits and variants, changes the people behind them. When it does,
+raise the version number in [link.ts](src/link.ts). Links with another version
+open the first faces instead of being misread.
 
 ## How to judge it
 
@@ -97,6 +105,8 @@ link starts with a version number (in [link.ts](src/link.ts)) that can tell them
 - Age lines sometimes look drawn on rather than carved.
 - Several bold features at full strength can become caricature.
 - Hair, beards and coloring still do much of the work of telling people apart.
+- Weight changes the face more than the neck and shoulders.
+- A nose bent toward the light is hard to see until the head turns.
 - Tested in Chrome and Firefox on a Mac, but not in Safari.
 
 ## Later
@@ -104,8 +114,7 @@ link starts with a version number (in [link.ts](src/link.ts)) that can tell them
 Roughly in this order, and none of it planned in detail:
 
 1. **Family resemblance,** once single faces are distinct enough.
-2. **Illness and weight,** which should change the shape of a face as well as its
-   color.
+2. **Illness,** which should change the shape of a face as well as its color.
 3. **Clothing cultures, tattoos and piercings.** Culture stays separate from
    ancestry: birth shapes the face, and culture decides what is done to it.
 

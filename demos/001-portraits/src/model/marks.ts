@@ -53,20 +53,22 @@ export function scar(mesh: Mesh, head: Head): void {
 /** Lines of age, drawn as a few deliberate cuts. */
 export function lines(mesh: Mesh, head: Head): void {
   const { face } = head;
-  const cut = (from: number, to: number) => smooth(from, to, face.years);
+  const cut = (from: number, to: number) => smooth(from, to, face.lined);
+  // Folds come from sagging, which weather doesn't hurry.
+  const fold = (from: number, to: number) => smooth(from, to, face.years);
   const paint = (depth: number): Paint => ({ color: blend(tone(face.skin, lerp(0.9, 0.72, depth)), [0.4, 0.16, 0.12], 0.1), part: 'age' });
   const line = (path: V3[], width: number, depth: number) => {
     if (depth > 0.05) stroke(mesh, head, path, width * lerp(0.6, 1, depth), -0.004, paint(depth));
   };
   for (const side of [1, -1] as const) {
     const at = (name: Name) => head.at(name, side);
-    line([mix(at('n6'), at('k4'), 0.3), mix(at('k4'), at('k1'), 0.05), mix(at('k4'), at('k5'), 0.16), mix(at('m3'), at('k5'), 0.24)], 0.012, cut(34, 66));
+    line([mix(at('n6'), at('k4'), 0.3), mix(at('k4'), at('k1'), 0.05), mix(at('k4'), at('k5'), 0.16), mix(at('m3'), at('k5'), 0.24)], 0.012, fold(34, 66));
     line([mix(at('u1'), at('e6'), 0.35), mix(at('u2'), at('e5'), 0.3), mix(at('u3'), at('e4'), 0.35)], 0.012, cut(40, 68));
-    line([mix(at('m3'), at('j0'), 0.3), mix(at('m5'), at('j0'), 0.8), mix(at('j1'), at('j0'), 0.62)], 0.009, cut(56, 82));
+    line([mix(at('m3'), at('j0'), 0.3), mix(at('m5'), at('j0'), 0.8), mix(at('j1'), at('j0'), 0.62)], 0.009, fold(56, 82));
     line([mix(at('c4'), at('u3'), 0.35), mix(at('t'), at('u3'), 0.6)], 0.009, cut(42, 66));
     line([mix(at('e4'), at('u3'), 0.6), mix(at('k2'), at('u3'), 0.45)], 0.009, cut(46, 70));
     line([mix(at('b1'), at('glab'), 0.55), mix(at('g1'), at('glabTop'), 0.5)], 0.01, cut(40, 66));
-    line([at('k2'), mix(at('k5'), at('k2'), 0.45), mix(at('k5'), at('k6'), 0.25)], 0.012, cut(58, 82) * (face.m('fat') < 0.4 ? 1 : 0));
+    line([at('k2'), mix(at('k5'), at('k2'), 0.45), mix(at('k5'), at('k6'), 0.25)], 0.012, fold(58, 82) * (face.m('fat') < 0.4 ? 1 : 0));
   }
   [0.3, 0.68].forEach((t, i) => {
     const across = (['g2', 'g1'] as const).map((name) => mix(head.at(name), head.at('f1'), t));

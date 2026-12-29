@@ -3,7 +3,8 @@
 import { MALE, type Cast, type Choices } from './person';
 import { TRAIT_IDS, trait } from './traits';
 
-const VERSION = '1';
+/** Raise this when old links would be misread. They then open the first faces instead. */
+const VERSION = '2';
 /** Each choice takes four characters: trait, variant, and two for the strength. */
 const STEP = 10;
 

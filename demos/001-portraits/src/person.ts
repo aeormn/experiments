@@ -1,6 +1,7 @@
 /** Who the people are: generating them, casting four who differ, and editing them. */
 
 import { Rng } from './rng';
+import { clamp } from './model/vec';
 import { ANCESTRIES, FACE_TRAITS, TRAIT_IDS, trait, type Ancestry, type TraitId } from './traits';
 
 /** One trait of one person: which variant, and how strongly it shows. */
@@ -37,6 +38,9 @@ export type Cast = Slot[];
 /** The grid is fixed: a man and a woman in each row. */
 export const MALE: readonly boolean[] = [true, false, false, true];
 
+/** A value near the average, and rarely far from it. */
+const near = (rng: Rng, [average, spread]: readonly [number, number]): number => clamp(average + spread * (rng.next() + rng.next() - 1) * 1.6);
+
 function pick(rng: Rng, id: TraitId, male: boolean, ancestry: Ancestry, except = -1): number {
   const common = ancestry.common[id] ?? {};
   const weights = trait(id).variants.map((v, i) => (i === except ? 0 : v.weight[male ? 0 : 1] * (common[v.name] ?? 1)));
@@ -61,9 +65,19 @@ export function generate(seed: number, male: boolean): Person {
     }
   });
 
-  const [tone, spread] = ancestry.tone;
-  traits.skinTone.s = Math.min(1, Math.max(0, tone + spread * (rng.next() + rng.next() - 1) * 1.6));
+  traits.skinTone.s = near(rng, ancestry.tone);
+  traits.frame.s = near(rng, ancestry.frame ?? [0.5, 0.25]);
+  // Freckles need fair skin, and come with red hair.
+  const red = trait('hairColor').variants[traits.hairColor.v].name === 'red';
+  const [clear, freckled] = trait('freckles').variants.map((v) => v.weight[male ? 0 : 1]);
+  traits.freckles.v = rng.weighted([clear, freckled * 2 * (1 - traits.skinTone.s) ** 3 * (red ? 3 : 1)]);
+
+  // Life: years, meals, weather and fights.
   traits.age.s = Math.round(18 + 62 * Math.pow(rng.next(), 1.9));
+  const years = (traits.age.s - 18) / 62;
+  traits.weight.s = near(rng, [0.45 + 0.12 * years, 0.32]);
+  if (trait('condition').variants[traits.condition.v].name === 'weathered' && rng.next() > 0.3 + 1.4 * years) traits.condition.v = 0;
+  traits.brokenNose.s = rng.range(0.5, 1.15);
   traits.scar.s = rng.range(0.5, 1.15);
   if (!male) traits.beard.v = 0;
   const expression = EXPRESSIONS[Math.floor(rng.next() * EXPRESSIONS.length)];
@@ -82,7 +96,7 @@ function difference(a: Person, b: Person): number {
     Math.min(max, Math.abs(a.traits[id].s - b.traits[id].s) / scale);
   return (
     amount('skinTone', 0.25, 1.6) + amount('age', 20, 1.5) + variant('hair', 0.9) + variant('hairColor', 0.7) +
-    variant('beard', a.male && b.male ? 0.8 : 0) + variant('head', 0.6) + variant('jaw', 0.5) + variant('build', 0.6) +
+    variant('beard', a.male && b.male ? 0.8 : 0) + variant('head', 0.6) + variant('jaw', 0.5) + amount('weight', 0.35, 0.7) + amount('frame', 0.5, 0.4) +
     variant('nose', 0.4) + (a.expression === b.expression ? 0 : 0.3)
   );
 }
@@ -127,7 +141,7 @@ export function reroll(person: Person, ids: readonly TraitId[], seed: number): C
     const single = trait(id).variants.length === 1;
     const v = pick(rng, id, person.male, ancestry, single ? -1 : person.traits[id].v);
     let s = rng.range(0.7, 1.3);
-    if (id === 'skinTone') s = rng.next();
+    if (trait(id).stops) do s = rng.next(); while (Math.abs(s - person.traits[id].s) < 0.2);
     if (id === 'age') s = Math.round(rng.range(18, 80));
     result[id] = { v, s };
   }

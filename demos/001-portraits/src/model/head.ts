@@ -7,7 +7,7 @@
  */
 
 import { noise } from '../rng';
-import type { Measure } from '../traits';
+import type { Measure, Rgb } from '../traits';
 import type { Face } from './face';
 import { blend, tone, type Mesh, type Paint, type Part } from './mesh';
 import { add, clamp, cross, dot, lerp, mix, sub, unit, type V3 } from './vec';
@@ -81,7 +81,7 @@ const MORPHS: Partial<Record<Measure, Partial<Record<Name, V3>>>> = {
   boneWidth: { k2: [0.055, 0, 0], k3: [0.04, 0, 0], u3: [0.02, 0, 0], t: [0.01, 0, 0] },
   boneForward: { k2: [0, 0.02, 0.05], k1: [0, 0.01, 0.035], u3: [0, 0, 0.02] },
   cheekFull: { k5: [0.06, 0, 0.055], k1: [0.01, -0.01, 0.03], j0: [0.03, 0, 0.025], k6: [0.025, 0, 0], k4: [0, 0, 0.012] },
-  fat: { k5: [0.075, 0, 0.035], j0: [0.05, -0.01, 0.025], k6: [0.055, 0, 0], j3: [0.065, 0, 0], j4: [0.06, -0.035, 0], j5: [0.055, 0, 0], throat: [0, -0.1, 0.03], j6: [0.02, -0.07, 0.03], k1: [0, 0, 0.02] },
+  fat: { k5: [0.055, 0, 0.03], j0: [0.05, -0.01, 0.025], k6: [0.07, 0, 0.01], k2: [0.02, 0, 0.012], j1: [0.02, 0, 0], j2: [0.03, -0.01, 0], j3: [0.075, -0.01, 0], j4: [0.07, -0.04, 0], j5: [0.075, -0.02, 0], throat: [0, -0.1, 0.03], j6: [0.02, -0.07, 0.03], k1: [0, 0, 0.02] },
   browRidge: { glab: [0, 0, 0.045], b1: [0, 0, 0.06], b2: [0, 0, 0.055], b3: [0.005, 0, 0.035], g1: [0, 0, 0.03], g2: [0, 0, 0.03], glabTop: [0, 0, 0.02] },
   browHeight: { b1: [0, 0.045, 0], b2: [0, 0.05, 0], b3: [0, 0.045, 0], g1: [0, 0.045, 0], g2: [0, 0.05, 0], g3: [0, 0.045, 0], glab: [0, 0.03, 0], glabTop: [0, 0.03, 0], c2: [0, 0.016, 0], c3: [0, 0.016, 0] },
   browArch: { b2: [0.01, 0.045, 0], g2: [0.01, 0.045, 0], b3: [0, -0.015, 0] },
@@ -191,7 +191,9 @@ export class Head {
   private uneven(name: Name, p: V3, side: 1 | -1): V3 {
     const { face } = this;
     const lean = { bridge: 0.7, supratip: 1, tip: 0.9, under: 0.8, n2: 0.7, n8: 1, n3: 0.9 }[name as string];
-    if (lean) return add(p, [lean * 0.022 * face.quirk(1) * (1 + Math.max(0, face.m('bridgeWidth'))), 0, 0]);
+    // A break pushes the bridge aside, and the tip mostly stays in place.
+    const bend = { nasion: 0.15, bridge: 1, supratip: 0.85, tip: 0.35, under: 0.2, n1: 0.15, n2: 1, n8: 0.85, n3: 0.35 }[name as string];
+    if (lean || bend) return add(p, [(lean ?? 0) * 0.022 * face.quirk(1) + (bend ?? 0) * 0.075 * face.m('noseBend'), 0, 0]);
     if (name === 'm3') return add(p, [0, side * 0.018 * face.quirk(2), 0]);
     if (['b2', 'b3', 'g2', 'g3'].includes(name)) return add(p, [0, side * 0.016 * face.quirk(3), 0]);
     return p;
@@ -257,7 +259,7 @@ export function skin(mesh: Mesh, head: Head, grown: (name: Name) => number): voi
       const [blush, shade] = TONES[kind];
       const lip = kind === 'upperLip' || kind === 'lowerLip';
       let color = lip ? face.lips : face.skin;
-      if (face.freckles && ['cheek', 'nose', 'forehead'].includes(kind)) color = blend(color, [0.62, 0.34, 0.2], 0.1 * face.freckles);
+      if (face.freckles && ['cheek', 'nose', 'forehead'].includes(kind)) color = darken(color, [0.985, 0.965, 0.95], face.freckles);
       if (kind === 'scalp') color = blend(color, face.hairColor, face.hair === 'shaved' ? 0.2 * (1 - face.receding * 0.6) : 0.75);
       if (!lip) color = blend(color, face.hairColor, 0.55 * (points.reduce((sum, name) => sum + grown(name), 0) / points.length));
       const paint: Paint = { color, part: kind === 'scalp' && face.hair === 'shaved' ? 'head' : part, blush: blush * face.blush, shade, vary: face.quirk(100 + i * 2 + (side > 0 ? 0 : 1)) };
@@ -266,6 +268,9 @@ export function skin(mesh: Mesh, head: Head, grown: (name: Name) => number): voi
   });
   freckles(mesh, head);
 }
+
+/** Takes light away, so that freckles stay darker than any skin. */
+const darken = (c: Rgb, by: Rgb, amount: number): Rgb => [c[0] * by[0] ** amount, c[1] * by[1] ** amount, c[2] * by[2] ** amount];
 
 /** Small diamonds over the cheeks and nose, larger and fewer than real ones. */
 function freckles(mesh: Mesh, head: Head): void {
@@ -287,7 +292,7 @@ function freckles(mesh: Mesh, head: Head): void {
         const u = unit(cross([0, 1, 0], out));
         const w = cross(out, u);
         mesh.polygon([add(center, u, -size), add(center, w, -size), add(center, u, size), add(center, w, size)], {
-          color: blend(face.skin, [0.45, 0.2, 0.1], 0.5), part: 'skin',
+          color: darken(face.skin, [0.74, 0.62, 0.55], 1), part: 'skin',
         });
       }
     }

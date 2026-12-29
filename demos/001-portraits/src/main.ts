@@ -2,6 +2,7 @@
 
 import './style.css';
 import { decode, encode } from './link';
+import { skinTone } from './model/face';
 import type { Part } from './model/mesh';
 import { castFour, MALE, personOf, recast, reroll, type Cast, type Choice, type Person } from './person';
 import { DEFAULT_YAW, PORTRAIT, Studio, type Sitter, type View } from './render';
@@ -28,7 +29,7 @@ const GROUPS: readonly { title: string; topics: readonly Topic[] }[] = [
       topic('jaw', 'Jaw', view([0, -0.5, 0.35], 1.0)),
       topic('cheeks', 'Cheeks', view([0, -0.3, 0.35], 0.95)),
       topic('ears', 'Ears', view([0.7, -0.08, 0], 0.62, -0.75)),
-      topic('build', 'Build', WHOLE),
+      topic('frame', 'Frame', WHOLE),
     ],
   },
   {
@@ -42,6 +43,14 @@ const GROUPS: readonly { title: string; topics: readonly Topic[] }[] = [
     ],
   },
   {
+    title: 'Skin',
+    topics: [
+      topic('skinTone', 'Tone', view([0, -0.15, 0.4], 0.95), 'skin tone'),
+      topic('undertone', 'Undertone', view([0, -0.15, 0.4], 0.95)),
+      topic('freckles', 'Freckles', view([0, -0.15, 0.4], 0.8)),
+    ],
+  },
+  {
     title: 'Hair',
     topics: [
       topic('hair', 'Style', WHOLE, 'hairstyle'),
@@ -51,25 +60,28 @@ const GROUPS: readonly { title: string; topics: readonly Topic[] }[] = [
     ],
   },
   {
-    title: 'Skin and life',
+    title: 'Life',
     topics: [
-      topic('skinTone', 'Tone', view([0, -0.15, 0.4], 0.95), 'skin tone'),
-      topic('complexion', 'Complexion', view([0, -0.15, 0.4], 0.95)),
       topic('age', 'Age', HEADSHOT),
+      topic('weight', 'Weight', WHOLE),
+      topic('condition', 'Condition', view([0, -0.15, 0.4], 0.95)),
       topic('scar', 'Scar', view([0.08, -0.22, 0.5], 0.95)),
+      topic('brokenNose', 'Nose', view([0, -0.24, 0.6], 0.66), 'broken nose'),
     ],
   },
 ];
 const TOPICS = new Map(GROUPS.flatMap(({ topics }) => topics).map((t) => [t.id, t]));
 const groupOf = (id: TraitId) => GROUPS.find(({ topics }) => topics.some((t) => t.id === id))!;
-const topicOf = (part: Part): Topic => TOPICS.get(part === 'skin' ? 'skinTone' : part)!;
+const topicOf = (part: Part): Topic => TOPICS.get(part === 'skin' ? 'freckles' : part === 'build' ? 'frame' : part)!;
 const available = (id: TraitId, male: boolean) => id !== 'beard' || male;
 
 /** The faces a first visit opens on. */
 const OPENING = 11;
 /** Muted features are shown clearly in the options, or they would all look alike. */
 const CLEAR = 0.85;
-const SHAPES: ReadonlySet<TraitId> = new Set([...FACE_TRAITS, 'build']);
+const SHAPES: ReadonlySet<TraitId> = new Set(FACE_TRAITS);
+/** Their first option is to have none, so a strength means nothing there. */
+const OPTIONAL: ReadonlySet<TraitId> = new Set(['freckles', 'condition', 'scar', 'brokenNose']);
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const element = <K extends 'button' | 'canvas' | 'p' | 'span'>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Node[]) => {
@@ -308,34 +320,41 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   /** The options stay in place while only their pictures change, so nothing flickers. */
   let listed = '';
   function renderOptions(): void {
-    const { variants, strength } = trait(chosen);
+    const { variants, strength, stops } = trait(chosen);
+    const now = person.traits[chosen];
+    // A scale offers places along it. Other features offer their kinds.
+    const nearest = stops?.reduce((best, stop, i) => (Math.abs(stop.at - now.s) < Math.abs(stops[best].at - now.s) ? i : best), 0);
+    const choices: { name: string; choice: Choice; on: boolean }[] = stops
+      ? stops.map(({ name, at }, i) => ({ name, choice: { v: 0, s: at }, on: i === nearest }))
+      : variants.length > 1
+        ? variants.map(({ name }, v) => ({ name, choice: { v, s: v === now.v || !strength ? now.s : Math.max(CLEAR, now.s) }, on: v === now.v }))
+        : [];
     const box = $('options');
     const key = `${current} ${chosen}`;
     const fresh = key !== listed;
     listed = key;
     if (fresh) {
       box.replaceChildren(
-        ...(variants.length > 1 ? variants : []).map((variant, v) => {
-          const button = element('button', { type: 'button', title: variant.name }, element('canvas'), element('span', { textContent: variant.name }));
-          button.dataset.key = `${chosen} ${v}`;
+        ...choices.map(({ name }, i) => {
+          const button = element('button', { type: 'button', title: name }, element('canvas'), element('span', { textContent: name }));
+          button.dataset.key = `${chosen} ${i}`;
           return button;
         }),
       );
     }
     waiting = [];
-    const now = person.traits[chosen];
     const size = Math.round(((box.querySelector('canvas')?.clientWidth ?? 0) || 100) * density());
     const { view } = TOPICS.get(chosen)!;
     const id = chosen;
-    [...box.children].forEach((child, v) => {
+    [...box.children].forEach((child, i) => {
+      const { choice, on } = choices[i];
       const button = child as HTMLButtonElement;
-      const s = v === now.v || !strength || id === 'skinTone' ? now.s : Math.max(CLEAR, now.s);
       const picture = button.querySelector('canvas')!;
       if (picture.width !== size) picture.width = picture.height = size;
-      button.setAttribute('aria-pressed', String(v === now.v));
-      button.onclick = () => commit(withEdit(id, { v, s }));
-      waiting.push({ canvas: picture, person: { ...person, traits: { ...person.traits, [id]: { v, s } } }, view });
-      if (fresh && v === now.v) box.scrollLeft = button.offsetLeft - box.offsetLeft - (box.clientWidth - button.offsetWidth) / 2;
+      button.setAttribute('aria-pressed', String(on));
+      button.onclick = () => commit(withEdit(id, choice));
+      waiting.push({ canvas: picture, person: { ...person, traits: { ...person.traits, [id]: choice } }, view });
+      if (fresh && on) box.scrollLeft = button.offsetLeft - box.offsetLeft - (box.clientWidth - button.offsetWidth) / 2;
     });
     invalidate();
   }
@@ -344,13 +363,19 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   function renderSlider(): void {
     const { variants, strength } = trait(chosen);
     const now = person.traits[chosen];
-    // A strength means nothing for a plain feature, clear skin or a missing scar.
-    const plain = SHAPES.has(chosen) ? Object.keys(variants[now.v].shape).length === 0 : (chosen === 'scar' || chosen === 'complexion') && now.v === 0;
+    // A strength means nothing for a plain feature or a missing scar.
+    const plain = SHAPES.has(chosen) ? Object.keys(variants[now.v].shape).length === 0 : OPTIONAL.has(chosen) && now.v === 0;
     $('slider').classList.toggle('off', !strength || plain);
     if (!strength) return;
     const input = $('slider').querySelector('input')!;
     Object.assign(input, { min: String(strength.min), max: String(strength.max), step: chosen === 'age' ? '1' : '0.01' });
     input.value = String(now.s);
+    // The track of the skin tone shows the tones themselves.
+    input.classList.toggle('tones', chosen === 'skinTone');
+    if (chosen === 'skinTone') {
+      const colors = Array.from({ length: 13 }, (_, i) => `rgb(${skinTone(i / 12, person.traits.undertone.v).map((c) => Math.round(c * 255)).join(' ')})`);
+      input.style.setProperty('--tones', `linear-gradient(to right, ${colors.join(', ')})`);
+    }
     $('slider').querySelector('span')!.textContent = strength.label;
     readSlider();
   }
@@ -445,6 +470,8 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   observer.observe($('wall'));
 
   render();
+  // A link this version can't read must not stay in the address, or it would be shared again.
+  if (!first && location.hash) save();
 }
 
 /** A short description, led by what stands out. */
@@ -454,7 +481,8 @@ function describe(person: Person): string {
   const bold = FACE_TRAITS.filter((id) => traits[id].s >= 0.99 && Object.keys(trait(id).variants[traits[id].v].shape).length)
     .sort((a, b) => traits[b].s - traits[a].s)
     .slice(0, 3)
-    .map((id) => `${name(id)} ${id}`);
+    .map((id) => `${id === 'nose' && traits.brokenNose.v ? 'broken ' : ''}${name(id)} ${id}`);
+  if (traits.brokenNose.v && !bold.some((text) => text.startsWith('broken'))) bold.push('a broken nose');
   if (traits.scar.v) bold.push(`a scar ${name('scar')}`);
   return [`${male ? 'Man' : 'Woman'}, ${Math.round(traits.age.s)}`, ...bold].join(', ');
 }

@@ -50,7 +50,7 @@ h1, h2 { margin: 0; font: 400 25px/1.15 'Iowan Old Style', Palatino, 'Palatino L
 
 #panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; padding: 20px; overflow-y: auto; }
 #who { margin: 4px 0 0; color: var(--quiet); min-height: 2.8em; }
-#groups { display: grid; grid-template-columns: repeat(4, auto); border-bottom: 1px solid var(--line); }
+#groups { display: grid; grid-template-columns: repeat(5, auto); border-bottom: 1px solid var(--line); }
 #groups button { padding: 8px 4px; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--quiet); margin-bottom: -1px; }
 #groups button[aria-pressed='true'] { color: var(--ink); border-color: var(--warm); }
 #traits { display: flex; gap: 4px; }
@@ -69,6 +69,9 @@ h1, h2 { margin: 0; font: 400 25px/1.15 'Iowan Old Style', Palatino, 'Palatino L
 #slider input { width: 100%; margin: 0; }
 #slider output { text-align: right; font-variant-numeric: tabular-nums; }
 #slider.off { visibility: hidden; }
+#slider .tones { appearance: none; height: 26px; background: var(--tones) center / 100% 12px no-repeat; border-radius: 3px; cursor: pointer; }
+#slider .tones::-webkit-slider-thumb { appearance: none; width: 12px; height: 24px; background: var(--ink); border: 2px solid var(--ground); border-radius: 4px; }
+#slider .tones::-moz-range-thumb { box-sizing: border-box; width: 12px; height: 24px; background: var(--ink); border: 2px solid var(--ground); border-radius: 4px; }
 #tools { display: flex; align-items: center; justify-content: space-between; }
 #tools label { display: flex; align-items: center; gap: 7px; padding: 6px 0 6px 12px; color: var(--quiet); cursor: pointer; }
 footer { display: flex; gap: 6px; }
@@ -91,6 +94,7 @@ footer { display: flex; gap: 6px; }
 @media (max-height: 779px) and (min-width: 761px) {
   #person { grid-template-columns: minmax(0, 1fr) 380px; }
   #panel { gap: 10px; padding: 14px 20px; }
+  #traits button { padding-inline: 8px; }
   #who { min-height: 0; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #editor { gap: 10px; }
   #panel footer { padding-top: 10px; }
@@ -129,6 +133,7 @@ footer { display: flex; gap: 6px; }
   #people h2 { font-size: 21px; }
 }
 @media (max-width: 380px) {
+  #traits button { padding-inline: 4px; }
   #panel footer { gap: 4px; }
   #panel footer button { padding-inline: 2px; font-size: 13px; }
 }

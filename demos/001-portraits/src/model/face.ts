@@ -9,6 +9,8 @@ import { clamp, smooth } from './vec';
 export interface Face {
   male: boolean;
   years: number;
+  /** How old the lines on the face look. Weather adds to the years. */
+  lined: number;
   skin: Rgb;
   lips: Rgb;
   hairColor: Rgb;
@@ -30,10 +32,28 @@ export interface Face {
   quirk(i: number): number;
 }
 
-const SKIN: readonly Rgb[] = [
-  [0.88, 0.71, 0.62], [0.83, 0.63, 0.51], [0.74, 0.53, 0.4], [0.63, 0.42, 0.29],
-  [0.49, 0.31, 0.21], [0.37, 0.23, 0.16], [0.27, 0.165, 0.12],
-];
+/**
+ * Skin is a pale base seen through pigment, which takes away blue first and red
+ * last. Working with light and not with a list of skin colors leaves room for other
+ * pigments later.
+ */
+const BASE: Rgb = [0.755, 0.462, 0.342];
+const MELANIN: Rgb = [2.55, 3.7, 4.9];
+/** Light that returns from the surface, however dark the skin is. */
+const SURFACE: Rgb = [0.001, 0.012, 0.007];
+
+/** The melanin at a place on the scale from fair to dark, whose steps look even. */
+const melaninAt = (tone: number) => clamp(tone) ** 1.65;
+
+/** The color of skin. Undertone runs from -1, rosy, to 1, golden. */
+function skinOf(melanin: number, undertone: number): Rgb {
+  const [r, g, b] = BASE.map((base, i) => (SURFACE[i] + (base - SURFACE[i]) * Math.exp(-MELANIN[i] * melanin)) ** (1 / 2.2));
+  const golden = undertone * 0.028;
+  return [r * (1 - golden * 0.3), g * (1 + golden * 0.8), b * (1 - golden * (golden > 0 ? 2 : 0.6))];
+}
+
+/** The skin at a place on the scale, before life changes it. */
+export const skinTone = (tone: number, undertone: number): Rgb => skinOf(melaninAt(tone), undertone - 1);
 
 const CLOTHS: readonly (readonly [Rgb, Rgb])[] = [
   [[0.45, 0.41, 0.35], [0.63, 0.58, 0.49]],
@@ -67,7 +87,12 @@ export function faceOf(person: Person): Face {
       measures[key] = (measures[key] ?? 0) + value * strength;
     }
   };
-  for (const id of [...FACE_TRAITS, 'build'] as const) apply(trait(id).variants[traits[id].v].shape, traits[id].s);
+  for (const id of [...FACE_TRAITS, 'brokenNose'] as const) apply(trait(id).variants[traits[id].v].shape, traits[id].s);
+  for (const id of ['frame', 'weight'] as const) {
+    const [low, high] = trait(id).ends!;
+    const along = traits[id].s * 2 - 1;
+    apply(along < 0 ? low : high, Math.abs(along));
+  }
   apply(EXPRESSIONS[person.expression], 1);
 
   const years = traits.age.s;
@@ -80,14 +105,13 @@ export function faceOf(person: Person): Face {
   );
 
   // Skin
-  const along = clamp(traits.skinTone.s) * (SKIN.length - 1);
-  const step = Math.min(Math.floor(along), SKIN.length - 2);
-  let skin = blend(SKIN[step], SKIN[step + 1], along - step);
-  const golden = (traits.skinTone.v - 1) * 0.035;
-  skin = [skin[0] * (1 - golden * 0.3), skin[1] * (1 + golden * 0.8), skin[2] * (1 - golden * (golden > 0 ? 2 : 0.6))];
-  const complexion = name('complexion');
-  const amount = traits.complexion.s;
-  if (complexion === 'sallow') {
+  const condition = name('condition');
+  const amount = traits.condition.s;
+  const weathered = condition === 'weathered' ? amount : 0;
+  // Years outdoors tan the skin, which shows most when it is fair.
+  const melanin = melaninAt(traits.skinTone.s) + 0.075 * weathered;
+  let skin = skinOf(melanin, traits.undertone.v - 1);
+  if (condition === 'sallow') {
     const grey = (skin[0] + skin[1] + skin[2]) / 3;
     skin = blend(skin, [grey * 1.08, grey * 1.03, grey * 0.78], 0.32 * amount);
   }
@@ -102,17 +126,19 @@ export function faceOf(person: Person): Face {
 
   const [cloth, trim] = CLOTHS[Math.floor((quirk(31) * 0.5 + 0.5) * 0.999 * CLOTHS.length)];
   return {
-    male, years, skin, lips, hairColor, cloth, trim, quirk,
+    male, years, lined: years + 14 * weathered, skin, lips, hairColor, cloth, trim, quirk,
     browColor: blend(tone(blend(base, white, grey * 0.6), 0.74), [0.12, 0.08, 0.07], 0.25 * (1 - grey)),
     eyeColor: color('eyeColor'),
-    blush: complexion === 'ruddy' ? 0.45 + 0.6 * amount : complexion === 'sallow' ? 0.15 : 0.35 + 0.15 * young,
-    freckles: complexion === 'freckled' ? amount : 0,
+    // Melanin lies above the blood and hides it.
+    blush: (condition === 'flushed' ? 0.8 + 1.1 * amount : condition === 'sallow' ? 0.15 : 0.35 + 0.15 * young + 0.35 * weathered) * Math.exp(-1.5 * melanin),
+    freckles: name('freckles') === 'freckled' ? traits.freckles.s : 0,
     texture: traits.hairTexture.v,
     hair: name('hair'),
     beard: male ? name('beard') : 'none',
     receding: clamp((male ? 0.9 : 0.25) * smooth(28, 72, years) * (0.62 + 0.6 * quirk(32))),
     scar: { kind: name('scar'), severity: traits.scar.s },
-    // Cheeks sink only so far before the jaw folds in on itself.
-    m: (measure) => clamp(measures[measure] ?? 0, measure === 'cheekFull' ? -1.5 : -2.6, 2.6),
+    // Cheeks sink only so far before the jaw folds in on itself, and full cheeks
+    // leave less room for fat before they come to a point.
+    m: (measure) => clamp(measures[measure] ?? 0, measure === 'cheekFull' ? -1.5 : -2.6, measure === 'cheekFull' ? 1.9 - Math.max(0, measures.fat ?? 0) : 2.6),
   };
 }
