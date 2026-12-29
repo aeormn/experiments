@@ -63,22 +63,14 @@ whole character. A person can come back the same way.
 
 Backgrounds can wait, and a control for expressions can wait longer.
 
-## Until the code moves
+## Working on it
 
-- [traits.ts](src/traits.ts): shapes, colors, how common they are, and ancestries.
-  Start here.
-- [genetics.ts](src/genetics.ts): genomes, children and mutation. It knows nothing
-  about faces.
-- [genes.ts](src/genes.ts): what each gene does, and the genomes of strangers.
-- [person.ts](src/person.ts): giving people a life, comparing and rerolling them.
-- [head.ts](src/model/head.ts): landmarks, facets and what each measurement moves.
-- [hair.ts](src/model/hair.ts), [marks.ts](src/model/marks.ts): hair and beards;
-  scars and age lines.
-- [render.ts](src/render.ts): light and framing.
-- [family.ts](src/family.ts), [gene-view.ts](src/gene-view.ts): the family, and the map
-  of its genes. These go to the genetics sim.
 - [main.ts](src/main.ts), [link.ts](src/link.ts): the page and its address. Raise the
   version in link.ts when a change would give old links different people. They then
   open the first family instead of being misread.
+- [family.ts](src/family.ts), [gene-view.ts](src/gene-view.ts): the family, and the map
+  of its genes. These go to the genetics sim.
+- Everything that makes and draws a person is in the
+  [portrait builder](../../components/portraits/DESIGN.md).
 
 Tested in Chrome and Firefox on a Mac, but not in Safari or on a real phone.

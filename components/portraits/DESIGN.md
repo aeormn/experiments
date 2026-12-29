@@ -5,15 +5,13 @@ and the [genetics sim](../../demos/002-genetics/DESIGN.md) both use it, and a
 strategy game might one day. The rules for components are in the
 [main design document](../../DESIGN.md).
 
-**Status, 2026-12-29: planned.** The code is still in
-[demos/001-portraits/src](../../demos/001-portraits/src). Points marked *(new)*
-are not built yet.
+**Status, 2026-12-29:** the code is here and works as it did before the move. Points
+marked *(new)* are not built yet.
 
 ## Order of work
 
-1. Move the builder here, with every picture unchanged. Then make a character a genome
-   and a life, with expression by sex and age, hair apart from style, and the new
-   dominance.
+1. Make a character a genome and a life, with expression by sex and age, hair apart
+   from style, and the new dominance.
 2. Split the demos. The genetics sim starts as a draft.
 3. Give the editor saved images and the first attire.
 4. Connect the two with **See their children** and **Open in editor**.
@@ -171,6 +169,22 @@ saves to protect could only add them at the end.
 - A nose bent toward the light is hard to see until the head turns.
 
 ## Working on it
+
+- [traits.ts](traits.ts): shapes, colors, how common they are, and ancestries. Start
+  here.
+- [genetics.ts](genetics.ts): genomes, children and mutation. It knows nothing about
+  faces.
+- [genes.ts](genes.ts): what each gene does, and the genomes of strangers.
+- [person.ts](person.ts): giving people a life, comparing and rerolling them.
+- [face.ts](model/face.ts): turns a person into measurements and colors.
+- [head.ts](model/head.ts): landmarks, facets and what each measurement moves.
+- [hair.ts](model/hair.ts), [marks.ts](model/marks.ts): hair and beards; scars and age
+  lines.
+- [render.ts](render.ts): light and framing.
+
+There is nothing to install or run here. Demos import these files directly and bring
+their own Three.js. Two settings make that work, in the demo's `vite.config.ts` and
+`tsconfig.json`: both point `three` at the demo's own copy.
 
 **Never copy from a WebGL canvas.** Firefox on Android gave the previous picture, so
 portraits swapped places. A large portrait is drawn directly on the page, and small

@@ -1,9 +1,9 @@
 /** Shows a genome: a map of both strands, and the genes behind one feature. */
 
-import { BLOCK_AT, BLOCKS, isRed, type Block } from './genes';
-import { CHROMOSOME, GENES, VERSIONS, type Genome } from './genetics';
+import { BLOCK_AT, BLOCKS, isRed, type Block } from '../../../components/portraits/genes';
+import { CHROMOSOME, GENES, VERSIONS, type Genome } from '../../../components/portraits/genetics';
 import type { Relative } from './family';
-import { trait, type TraitId } from './traits';
+import { trait, type TraitId } from '../../../components/portraits/traits';
 
 /** One color for each grandparent, then for genes changed here, and for mutations. */
 export const ORIGINS = ['#6f9fd8', '#7fbf87', '#b48ad6', '#d9be5e', '#ff6f55', '#ffffff'] as const;

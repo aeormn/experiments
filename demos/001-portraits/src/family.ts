@@ -1,10 +1,10 @@
 /** Three generations. The grandparents are strangers, and everyone else descends from them. */
 
-import { BLOCK_AT, founder, graft, reaches } from './genes';
-import { conceive, GENES, rewrite, type GeneEdits, type Genome } from './genetics';
-import { difference, live, striking, type Choices, type Person } from './person';
-import { Rng } from './rng';
-import { ANCESTRIES, NATURAL, trait, type Ancestry, type TraitId } from './traits';
+import { BLOCK_AT, founder, graft, reaches } from '../../../components/portraits/genes';
+import { conceive, GENES, rewrite, type GeneEdits, type Genome } from '../../../components/portraits/genetics';
+import { difference, live, striking, type Choices, type Person } from '../../../components/portraits/person';
+import { Rng } from '../../../components/portraits/rng';
+import { ANCESTRIES, NATURAL, trait, type Ancestry, type TraitId } from '../../../components/portraits/traits';
 
 /**
  * A person is stored as a seed and what differs from it, which keeps links short.

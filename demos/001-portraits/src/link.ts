@@ -1,9 +1,9 @@
 /** Writes the family, and who is open, to the address. Reads them back. */
 
 import { PLACES, type Family } from './family';
-import { GENES, VERSIONS, type GeneEdits } from './genetics';
-import type { Choices } from './person';
-import { TRAIT_IDS, trait } from './traits';
+import { GENES, VERSIONS, type GeneEdits } from '../../../components/portraits/genetics';
+import type { Choices } from '../../../components/portraits/person';
+import { TRAIT_IDS, trait } from '../../../components/portraits/traits';
 
 /** Raise this when old links would be misread. They then open the first family instead. */
 const VERSION = '4';
