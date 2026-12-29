@@ -35,6 +35,15 @@ now. The geometry and code here are new.
   sideways.
 - Click a feature on the face, or choose it in the panel. Options are drawn on
   that same person, so a nose is judged in context.
+- **Look and Genes are separate.** Look changes only this person, exactly as chosen.
+  Genes changes what they pass on. Changing a gene clears a look that would hide it.
+- **The genome editor shows both strands,** the mother's above the father's, in the
+  color of the grandparent each stretch came from. Changed genes have their own
+  color, which also shows in the descendants who inherit them.
+- **Versions are chosen by picture,** on the same person. Weak genes with the same
+  effect are one control. The text says what shows and what stays hidden.
+- **The family stays in sight** in small under the portrait, and outlines everyone a
+  change reached.
 - Randomizing a grandparent brings another stranger, and their descendants change
   too. Randomizing anyone else gives another child of the same parents.
 - Randomize a feature, a person or the whole family. Locked features survive the first
@@ -68,7 +77,7 @@ Traits belong to three layers:
   children of dark and fair parents usually fall in between. Mutation is rare.
 - **The shuffle depends only on a seed.** Editing one gene of a parent changes only
   the descendants who inherited it.
-- **Edits are not genes.** Each feature of a person starts as "natural". The other
+- **A look is not a gene.** Each feature of a person starts as "natural". The other
   options replace it on them, and children never inherit that.
 - **Some features are scales.** Skin tone, frame and weight have no kinds, only
   more or less. Their pictures are places along the scale, and the slider reaches
@@ -97,6 +106,7 @@ Traits belong to three layers:
 - [genetics.ts](src/genetics.ts): genomes, children and mutation. It knows nothing
   about faces, so it could be reused.
 - [genes.ts](src/genes.ts): what each gene does, and the genomes of strangers.
+- [gene-view.ts](src/gene-view.ts): the map of the strands and the cells below it.
 - [family.ts](src/family.ts): who descends from whom, casting and randomizing.
 - [person.ts](src/person.ts): giving people a life, comparing and rerolling them.
 - [head.ts](src/model/head.ts): landmarks, facets and what each measurement moves.
@@ -126,7 +136,8 @@ open the first family instead of being misread.
 - Age lines sometimes look drawn on rather than carved.
 - Several bold features at full strength can become caricature.
 - Hair, beards and coloring still do much of the work of telling people apart.
-- Editing a feature doesn't reach the children, and nothing on the page says so.
+- One copy of a shape often changes little, because the other copy still shows.
+- The bars of the weak genes have no names until they are chosen.
 - Inherited shapes mix, so a grandparent's shape rarely returns whole.
 - Weight changes the face more than the neck and shoulders.
 - A nose bent toward the light is hard to see until the head turns.
@@ -136,8 +147,8 @@ open the first family instead of being misread.
 
 Roughly in this order, and none of it planned in detail:
 
-1. **An editor for genes,** whose changes pass on to descendants, ideally with the
-   family in sight.
+1. **The genome as text:** one hexadecimal character a gene, to edit, share and
+   randomize, either from an ancestry or blindly.
 2. **Illness,** which should change the shape of a face as well as its color.
 3. **Clothing cultures, tattoos and piercings.** Culture stays separate from
    ancestry: birth shapes the face, and culture decides what is done to it.

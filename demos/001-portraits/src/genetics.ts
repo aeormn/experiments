@@ -27,8 +27,10 @@ export interface Genome {
  * The strand a parent passes on: a shuffle of the two they carry. The seed alone
  * decides which places come from where. So after a change to one gene of a parent,
  * the same seed gives the same child, except for that gene if they inherited it.
+ *
+ * `mark` replaces the new version of a mutated gene, for following where genes come from.
  */
-export function pass(parent: Genome, seed: number): Strand {
+export function pass(parent: Genome, seed: number, mark?: number): Strand {
   const rng = new Rng(seed);
   const strand = new Uint8Array(GENES);
   let fromMother = true;
@@ -36,14 +38,26 @@ export function pass(parent: Genome, seed: number): Strand {
     const [turn, change, version] = [rng.next(), rng.next(), rng.next()];
     if (i % CHROMOSOME === 0) fromMother = turn < 0.5;
     else if (turn < CROSSOVER) fromMother = !fromMother;
-    strand[i] = change < MUTATION ? Math.floor(version * VERSIONS) : (fromMother ? parent.mother : parent.father)[i];
+    strand[i] = change < MUTATION ? (mark ?? Math.floor(version * VERSIONS)) : (fromMother ? parent.mother : parent.father)[i];
   }
   return strand;
 }
 
-export function conceive(mother: Genome, father: Genome, seed: number): Genome {
+export function conceive(mother: Genome, father: Genome, seed: number, mark?: number): Genome {
   const rng = new Rng(seed);
-  return { mother: pass(mother, rng.seed()), father: pass(father, rng.seed()) };
+  return { mother: pass(mother, rng.seed(), mark), father: pass(father, rng.seed(), mark) };
+}
+
+/** Changed genes and their new versions. Places from 200 up are on the father's strand. */
+export type GeneEdits = Readonly<Record<number, number>>;
+
+export function rewrite(genome: Genome, edits: GeneEdits, mark?: number): Genome {
+  const [mother, father] = [Uint8Array.from(genome.mother), Uint8Array.from(genome.father)];
+  for (const [key, version] of Object.entries(edits)) {
+    const i = Number(key);
+    (i < GENES ? mother : father)[i % GENES] = mark ?? version;
+  }
+  return { mother, father };
 }
 
 /** Both strands as text, the mother's first. */

@@ -60,16 +60,73 @@ const PLACES = (() => {
 /** Versions of the red hair gene from here up are red. It takes two of them. */
 const RED = 12;
 
-/** The genes behind a trait. Things that life decides have none. */
-function placesOf(id: TraitId): readonly number[] {
-  const { shape, weak, red, amounts } = PLACES;
-  if (id in shape) return [shape[id as FaceTrait], ...weak.filter(({ feature }) => feature === id).flatMap(({ places }) => places)];
-  const others: Partial<Record<TraitId, readonly number[]>> = {
-    skinTone: amounts.tone, undertone: amounts.undertone, frame: amounts.frame, freckles: amounts.freckles, hairTexture: amounts.curl,
-    hairColor: [red, ...amounts.hairDark, ...amounts.hairWarm], eyeColor: [...amounts.eyeDark, ...amounts.eyeGold],
-  };
-  return others[id] ?? [];
+const LABELS: Partial<Record<Measure, string>> = {
+  headWidth: 'Width', headHeight: 'Height', headDepth: 'Depth', faceLength: 'Face length', foreheadWidth: 'Forehead width', foreheadSlope: 'Forehead slope',
+  jawWidth: 'Width', jawDrop: 'Corner drop', chinWidth: 'Chin width', chinLength: 'Chin length', chinForward: 'Chin reach', cleft: 'Cleft',
+  boneWidth: 'Bone width', boneForward: 'Bone reach', cheekFull: 'Fullness',
+  browRidge: 'Ridge', browHeight: 'Height', browArch: 'Arch', browTilt: 'Tilt', browThick: 'Thickness', browGap: 'Gap',
+  eyeOpen: 'Opening', eyeWidth: 'Width', eyeSpacing: 'Spacing', eyeTilt: 'Tilt', eyeDepth: 'Depth', eyeHood: 'Hood', eyeFold: 'Fold',
+  noseLength: 'Length', noseOut: 'Reach', noseWidth: 'Width', bridgeHigh: 'Bridge height', bridgeWidth: 'Bridge width', noseHump: 'Hump', tipDroop: 'Droop', tipSize: 'Tip size',
+  mouthWidth: 'Width', upperLip: 'Upper lip', lowerLip: 'Lower lip', mouthOut: 'Reach', mouthCurve: 'Curve',
+  earSize: 'Size', earOut: 'Angle', earLobe: 'Lobe', earPoint: 'Point',
+};
+
+/** Genes that are shown and changed together: one strong gene, or several weak ones that do the same. */
+export interface Block {
+  /** The feature it is listed under. */
+  trait: TraitId;
+  label: string;
+  places: readonly number[];
+  kind: 'shape' | 'red' | 'amount';
+  /** The age at which it shows best, for genes that the years hide or bring out. */
+  age?: number;
 }
+
+/** Every gene that does something, by feature, with the strongest first. */
+export const BLOCKS: readonly Block[] = (() => {
+  const { shape, weak, red, amounts } = PLACES;
+  const blocks: Block[] = [];
+  for (const feature of FACE_TRAITS) {
+    blocks.push({ trait: feature, label: 'Shape', places: [shape[feature]], kind: 'shape' });
+    for (const w of weak) if (w.feature === feature) blocks.push({ trait: feature, label: LABELS[w.measure] ?? w.measure, places: w.places, kind: 'amount' });
+  }
+  const add = (trait: TraitId, key: Amount, label: string, age?: number) => {
+    const [first, ...rest] = amounts[key];
+    blocks.push({ trait, label, places: [first], kind: 'amount', age });
+    if (rest.length) blocks.push({ trait, label: `${label}, small genes`, places: rest, kind: 'amount', age });
+  };
+  add('frame', 'frame', 'Sturdiness');
+  add('skinTone', 'tone', 'Melanin');
+  add('undertone', 'undertone', 'Gold');
+  add('freckles', 'freckles', 'Freckles');
+  blocks.push({ trait: 'hairColor', label: 'Red', places: [red], kind: 'red', age: 30 });
+  add('hairColor', 'hairDark', 'Darkness', 30);
+  add('hairColor', 'hairWarm', 'Warmth', 30);
+  add('hairColor', 'greying', 'Early grey', 54);
+  add('hairTexture', 'curl', 'Curl', 30);
+  add('hairTexture', 'balding', 'Hair loss', 60);
+  add('eyeColor', 'eyeDark', 'Darkness');
+  add('eyeColor', 'eyeGold', 'Gold');
+  return blocks;
+})();
+
+/** The block at each place, or nothing for a spare gene. */
+export const BLOCK_AT: readonly (Block | undefined)[] = Array.from({ length: GENES }, (_, i) => BLOCKS.find(({ places }) => places.includes(i)));
+
+/** The traits that a gene can change. Red hair and melanin reach beyond their own. */
+export const reaches = ({ trait, kind }: Block): readonly TraitId[] =>
+  kind === 'red' ? ['hairColor', 'skinTone', 'freckles'] : trait === 'skinTone' ? ['skinTone', 'freckles'] : [trait];
+
+export const isRed = (version: number) => version >= RED;
+
+/** How much of a feature's shape comes from the mother's copy, 0 to 1. */
+export function motherShows({ mother, father }: Genome, place: number): number {
+  const [a, b] = [dominance(place, mother[place]), dominance(place, father[place])];
+  return a / (a + b);
+}
+
+/** The genes behind a trait. Things that life decides have none. */
+const placesOf = (id: TraitId): readonly number[] => BLOCKS.filter(({ trait }) => trait === id).flatMap(({ places }) => places);
 
 /** A genome with the genes for one trait taken from another. */
 export function graft(genome: Genome, donor: Genome, id: TraitId): Genome {

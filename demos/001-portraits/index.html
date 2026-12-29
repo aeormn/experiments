@@ -15,14 +15,27 @@
         <a class="home" href="../">← Experiments</a>
         <button id="everyone" type="button">Family</button>
         <span id="hint"></span>
+        <nav id="kin" aria-label="Family"></nav>
       </main>
       <aside id="panel" aria-label="Change this person">
         <header>
           <h1>Procedural Portraits</h1>
           <p id="who" aria-live="polite"></p>
+          <div id="modes" role="group" aria-label="What to change">
+            <button id="look" type="button" title="Change only this person">Look</button>
+            <button id="genes" type="button" title="Change what this person passes on">Genes</button>
+          </div>
         </header>
         <nav id="groups" aria-label="Kinds of features"></nav>
         <nav id="traits" aria-label="Features"></nav>
+        <section id="genome">
+          <canvas id="map" aria-hidden="true"></canvas>
+          <div id="cells"></div>
+          <div id="note">
+            <p id="about" aria-live="polite"></p>
+            <label title="Change the copies from both parents"><input id="both" type="checkbox" />Both copies</label>
+          </div>
+        </section>
         <section id="editor">
           <div id="options"></div>
           <label id="slider"><span></span><input type="range" /><output></output></label>
