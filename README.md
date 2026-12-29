@@ -5,8 +5,9 @@ A collection of small interactive studies. See them at
 
 ## Run a demo locally
 
-You need [Node.js](https://nodejs.org) 22.12 or later. Each demo is independent,
-so install and start it from its own folder:
+You need [Node.js](https://nodejs.org) 22.12 or later. If you use nvm, `nvm use`
+picks the right version. Each demo is independent, so install and start it from
+its own folder:
 
 ```sh
 git clone https://github.com/aeormn/experiments.git
