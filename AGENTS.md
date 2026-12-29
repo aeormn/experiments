@@ -27,14 +27,16 @@ push, or deploy.
   `npm ci`, `npm run dev`, and `npm run build` from its folder. Include type
   checking in the build. Use relative asset URLs so nested Pages paths work.
 - Keep generation and simulation separate from rendering and controls. Share
-  gallery and build tooling. Avoid a shared runtime or speculative abstractions.
+  gallery and build tooling. Move code to `components/` only when a second demo
+  needs it, following the rules in DESIGN.md. Avoid speculative abstractions.
 
 ## Before handing back
 
-Build the affected demo and test the main interaction in a browser. Check
-resizing, reset, and shared links where applicable. For gallery or deployment
-changes, preview the full site under `/experiments/`. Check links and confirm
-that drafts are absent from both the index and the published files.
+Build the affected demo and test the main interaction in a browser. After changing
+a component, do this for every demo that uses it. Check resizing, reset, and
+shared links where applicable. For gallery or deployment changes, preview the
+full site under `/experiments/`. Check links and confirm that drafts are absent
+from both the index and the published files.
 
 Briefly tell me what to try, what you verified, and what remains uncertain.
 If I ask how a technique works, start from observable behavior and first

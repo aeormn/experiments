@@ -9,8 +9,11 @@ A good experiment has a question visitors can investigate by changing
 something and observing the result. Keep features that deepen that question.
 Give an idea its own entry when it changes what the visitor is there to do.
 
-- **Procedural Portraits** can grow from individual faces into clothing,
-  aging, and family resemblance. A dynasty simulator belongs elsewhere.
+- **Procedural Portraits** is a character editor. It can grow into attire,
+  aging, and saved pictures.
+- **The genetics sim** follows genes through a family. It draws people with the
+  same builder, but the visitor is there to experiment and not to make someone.
+  A dynasty simulator belongs elsewhere.
 - **Procedural Landscapes** lets visitors walk one region and tune its
   generation and rendering in place. Combat builds deserve their own
   experiment with a simple arena.
@@ -36,6 +39,8 @@ the seed and relevant settings.
 
 - `gallery/` holds plain HTML and CSS. `scripts/` generates the index and
   assembles the static site. Each `demos/NNN-slug/` is independently runnable.
+- `components/` holds what several demos share, such as the portrait builder. See
+  below.
 - Keep `thumbnail.webp` and `demo.json` beside each demo. The folder supplies
   its stable number and URL. New entries start as drafts.
 
@@ -48,6 +53,19 @@ the seed and relevant settings.
   "published": false
 }
 ```
+
+### Components
+
+Demos are self-contained for visitors, but they can share source code.
+
+- Something becomes a component when a second demo needs it, not before.
+- A component does one job and has no pages, panels or links of its own.
+- Demos never import from each other.
+- A demo that uses a component still installs, runs and builds from its own folder.
+- Start with separate interface code, even where two demos look alike.
+- A change to a component can change every demo that uses it, so check them all.
+
+### Publishing
 
 On pushes to `main`, GitHub Actions builds only entries explicitly marked
 `"published": true`, generates the gallery from the same list, and deploys
