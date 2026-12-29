@@ -396,22 +396,22 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
 
   /** What the picked gene does here, including what stays hidden. */
   function explain(): string {
-    const { kind, label, places, trait: id } = block();
+    const { kind, places, trait: id } = block();
     const { mother, father } = person.genome;
     const their = person.life.male ? 'his' : 'her';
     const place = places[0];
     if (kind === 'shape') {
       const [a, b] = [shapeName(id, mother[place]), shapeName(id, father[place])];
-      if (a === b) return `Shape: ${a} from both parents, so it shows in full.`;
+      if (a === b) return `Both copies are ${a}, so it shows in full.`;
       const share = Math.round(motherShows(person.genome, place) * 100);
-      return `Shape: ${a} from ${their} mother shows ${share}%, ${b} from ${their} father ${100 - share}%.`;
+      return `The copy from ${their} mother shows ${share}%, from ${their} father ${100 - share}%.`;
     }
     if (kind === 'red') {
       const count = Number(isRed(mother[place])) + Number(isRed(father[place]));
-      return ['Red hair: no copies.', 'Red hair: one copy, which shows only in a beard. Hair takes two.', 'Red hair: two copies, so it shows.'][count];
+      return ['No red copies.', 'One red copy shows only in a beard. Hair takes two.', 'Two red copies, so the hair is red.'][count];
     }
     const [a, b] = SIDES.map((s) => Math.round(levelOf(person.genome, s, places) * 100));
-    return `${label}: ${a}% from ${their} mother, ${b}% from ${their} father.${id === 'beardGrowth' && !person.life.male ? ' Shows only in men, as pictured.' : places.length > 1 ? ` ${places.length} genes on each side.` : ''}`;
+    return `${a}% from ${their} mother, ${b}% from ${their} father.${id === 'beardGrowth' && !person.life.male ? ' Shows only in men.' : ''}`;
   }
 
   // Options

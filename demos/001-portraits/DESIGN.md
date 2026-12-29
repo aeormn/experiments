@@ -7,9 +7,7 @@ First version: 2026-12-29. How people are made and drawn is in the design of the
 [portrait builder](../../components/portraits/DESIGN.md). The collection's rules are
 in the [main design document](../../DESIGN.md).
 
-**Status, 2026-12-29:** the family and the gene map have moved to the
-[genetics sim](../002-genetics/DESIGN.md), which is still a draft. The published site
-shows both here until the next push.
+The family it once opened on is now [an experiment of its own](../002-family/DESIGN.md).
 
 ## The experience
 
@@ -26,7 +24,7 @@ shows both here until the next push.
 ## The controls
 
 **They edit the genome without mentioning genes.** It is the friendly way to do what
-the genetics sim shows in full. The controls speak of features, such as a hooked nose.
+[Family](../002-family/DESIGN.md) shows in full. The controls speak of features, such as a hooked nose.
 
 - **Choosing a shape sets both copies** of its gene, so children reliably inherit it.
   Untouched features keep what they hide.
@@ -61,7 +59,7 @@ pieces can come later. In this order:
 Culture stays separate from ancestry: birth shapes the face, and culture decides what
 is done to it.
 
-**See their children** opens the character in the genetics sim. The link holds the
+**See their children** opens the character in [Family](../002-family/DESIGN.md). The link holds the
 whole character. A person can come back the same way.
 
 Backgrounds can wait, and a control for expressions can wait longer.

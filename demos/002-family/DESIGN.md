@@ -1,14 +1,14 @@
-# Genetics sim: design
+# Family: design
 
 A family whose genes you can roll and edit. The question for visitors: **how does a
 face come from its genes, and what reaches the children?**
 
-The name and address are provisional until it is published. How genes work is in the
+How genes work is in the
 design of the [portrait builder](../../components/portraits/DESIGN.md). The
 collection's rules are in the [main design document](../../DESIGN.md).
 
-**Status, 2026-12-29:** a draft, so it isn't on the site. Everything under "The
-experience" works. It came from [Procedural Portraits](../001-portraits/DESIGN.md).
+First version: 2026-12-29. It began as part of
+[Procedural Portraits](../001-portraits/DESIGN.md).
 
 ## The experience
 
@@ -62,7 +62,7 @@ A dynasty simulator belongs in its own experiment.
 - Changing one copy of a shape can still change little, when the other copy is stronger.
 - Coloring is easier to trace than the shape of the face.
 - The bars of the weak genes have no names until they are chosen.
-- On the smallest phones the portrait is small beside the genes.
+- On the smallest phones the portrait is small beside the genes, and the map is left out.
 
 ## Working on it
 

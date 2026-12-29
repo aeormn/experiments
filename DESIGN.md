@@ -11,7 +11,7 @@ Give an idea its own entry when it changes what the visitor is there to do.
 
 - **Procedural Portraits** is a character editor. It can grow into attire,
   aging, and saved pictures.
-- **The genetics sim** follows genes through a family. It draws people with the
+- **Family** follows genes through a family. It draws people with the
   same builder, but the visitor is there to experiment and not to make someone.
   A dynasty simulator belongs elsewhere.
 - **Procedural Landscapes** lets visitors walk one region and tune its
