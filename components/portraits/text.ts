@@ -5,7 +5,7 @@ import { EXPRESSIONS, type Character, type Choice, type Choices, type Life } fro
 import { LIFE_TRAITS, trait, type LifeTrait } from './traits';
 
 /** Raise this when old texts would be misread. They are then refused. */
-const VERSION = '1';
+const VERSION = '2';
 const STEPS = 100;
 
 /** Two genes share a byte, so a genome takes 200 bytes. */
@@ -27,7 +27,7 @@ const packChoice = (id: LifeTrait, { v, s }: Choice): string =>
   v.toString(36) + Math.round(id === 'age' ? s : s * STEPS).toString(36).padStart(2, '0');
 
 function unpackLife(text: string): Life | null {
-  const [, sex, mood, seed, choices] = /^([mf])([0-9a-z])([0-9a-z]{7})([0-9a-z]*)$/.exec(text) ?? [];
+  const [, mood, seed, choices] = /^([0-9a-z])([0-9a-z]{7})([0-9a-z]*)$/.exec(text) ?? [];
   const expression = EXPRESSIONS[parseInt(mood, 36)];
   if (!expression || choices.length !== 3 * LIFE_TRAITS.length) return null;
   const read: Choices = {};
@@ -38,12 +38,12 @@ function unpackLife(text: string): Life | null {
     const { min, max } = trait(id).strength ?? { min: 0, max: 2 };
     read[id] = { v, s: Math.min(max, Math.max(min, id === 'age' ? amount : amount / STEPS)) };
   }
-  return { ...(read as Record<LifeTrait, Choice>), male: sex === 'm', seed: parseInt(seed, 36) >>> 0, expression };
+  return { ...(read as Record<LifeTrait, Choice>), seed: parseInt(seed, 36) >>> 0, expression };
 }
 
 export function writeCharacter({ genome, life }: Character): string {
   const choices = LIFE_TRAITS.map((id) => packChoice(id, life[id])).join('');
-  return [VERSION, packGenome(genome), (life.male ? 'm' : 'f') + EXPRESSIONS.indexOf(life.expression).toString(36) + life.seed.toString(36).padStart(7, '0') + choices].join('.');
+  return [VERSION, packGenome(genome), EXPRESSIONS.indexOf(life.expression).toString(36) + life.seed.toString(36).padStart(7, '0') + choices].join('.');
 }
 
 export function readCharacter(text: string): Character | null {

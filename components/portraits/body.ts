@@ -6,13 +6,14 @@
  */
 
 import { amountOf, eyeColorOf, hairColors, redsOf, shapeOf } from './genes';
-import type { Genome } from './genetics';
+import { isMale, type Genome } from './genetics';
 import { clamp, lerp, smooth } from './model/vec';
 import { noise } from './rng';
 import { FACE_TRAITS, FRAME, type FaceTrait, type Measure, type Measures, type Rgb } from './traits';
 
 /** A person as their genes made them by now, before what life did. */
 export interface Body {
+  male: boolean;
   /** How each feature differs from the plain head. */
   shapes: Record<FaceTrait, Measures>;
   /** What the years do to any face, and the frame. */
@@ -68,7 +69,8 @@ const AGES: readonly (readonly [Measure, number, ...Window])[] = [
 const YOUTH: Measures = { cheekFull: 0.7, jawWidth: -0.35, browRidge: -0.3, eyeOpen: 0.25, browThick: -0.1 };
 
 /** `seed` adds the chance of life, so that brothers with the same genes don't go grey in the same year. */
-export function grow(genome: Genome, { male, age, seed }: { male: boolean; age: number; seed: number }): Body {
+export function grow(genome: Genome, { age, seed }: { age: number; seed: number }): Body {
+  const male = isMale(genome);
   const luck = (i: number) => noise(seed, 8000 + i);
   const shapes = {} as Record<FaceTrait, Measures>;
   for (const feature of FACE_TRAITS) {
@@ -104,7 +106,7 @@ export function grow(genome: Genome, { male, age, seed }: { male: boolean; age: 
   const greys = lerp(56, 32, amountOf(genome, 'greying')) + 3 * luck(1);
   const beardStarts = lerp(14, 21, amountOf(genome, 'beardStart'));
   return {
-    shapes, years, tone, undertone: amountOf(genome, 'undertone'), frame,
+    male, shapes, years, tone, undertone: amountOf(genome, 'undertone'), frame,
     // Dark skin hides freckles without removing them.
     freckles: { amount: freckles, contrast: Math.min(1, 0.35 + freckles) * Math.exp(-3 * tone ** 1.65) },
     eyeColor: eyeColorOf(genome),

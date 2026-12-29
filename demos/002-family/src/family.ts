@@ -1,192 +1,203 @@
 /** Three generations. The grandparents are strangers, and everyone else descends from them. */
 
-import { setLook } from '../../../components/portraits/change';
-import { founder, PLACES as GENE_PLACES, placesOf } from '../../../components/portraits/genes';
-import { GENES, pass, rewrite, shuffle, type GeneEdits, type Genome, type Shuffle } from '../../../components/portraits/genetics';
-import { difference, personOf, randomLife, striking, type Person } from '../../../components/portraits/person';
+import { kindOf } from '../../../components/portraits/change';
+import { founder, graft } from '../../../components/portraits/genes';
+import { GENES, isMale, pass, shuffle, type Genome, type Strand } from '../../../components/portraits/genetics';
+import { difference, named, personOf, striking, type Life, type Person } from '../../../components/portraits/person';
 import { Rng } from '../../../components/portraits/rng';
-import { ANCESTRIES, GENE_TRAITS, type Ancestry, type FaceTrait, type GeneTrait, type Look } from '../../../components/portraits/traits';
+import { ANCESTRIES, GENE_TRAITS, type Ancestry, type GeneTrait } from '../../../components/portraits/traits';
 
-export const SIDES = ['mother', 'father'] as const;
+/** Fathers stand on the left, so they also come first here. */
+export const SIDES = ['father', 'mother'] as const;
 /** Which parent a copy came from. */
 export type Side = (typeof SIDES)[number];
 
-/** A grandparent: a seed, and the genes that were changed. */
+/** A grandparent: a seed, and the seeds of features that were rerolled on their own. */
 export interface Stranger {
   seed: number;
-  genes: GeneEdits;
+  features: Partial<Record<GeneTrait, number>>;
 }
-/**
- * What each parent passed on, in the order of GENE_TRAITS. A feature travels whole: 0 is
- * the copy from the parent's own mother, and 1 the one from their father. Skin tone has
- * several genes, so there it is how many came from the father.
- */
-export type Passed = Readonly<Record<Side, readonly number[]>>;
-/** A descendant. The seed decides their life, and what they inherit until that is changed. */
-export interface Child {
-  seed: number;
-  passed: Passed;
-}
+/** A descendant: one seed for what each parent passed on. */
+export type Child = Readonly<Record<Side, number>>;
 export type Slot = Stranger | Child;
-/** One slot for each place, in the same order. */
-export type Family = Slot[];
+
+export interface Family {
+  /** Decides ages and small irregularities. Rerolling genes leaves it alone. */
+  lives: number;
+  /** One for each place, in the same order. */
+  slots: readonly Slot[];
+}
 
 /**
  * A person who also knows where each of their genes came from. The grandparents have
- * eight copies of every gene between them, numbered by place and then by side.
+ * eight copies of every gene between them, numbered by place and then by strand.
  */
 export interface Relative extends Person {
   origins: Genome;
 }
 
 export interface Place {
-  role: string;
-  male: boolean;
-  /** Each parent is old enough for the children below. */
   ages: readonly [number, number];
-  /** Places of the mother and father. Without them, the person is a stranger. */
-  parents?: readonly [mother: number, father: number];
+  /** Whether it takes a man or a woman. Chance decides for the grandchildren. */
+  male?: boolean;
+  /** Places of the parents. Without them, the person is a stranger. */
+  parents?: Readonly<Record<Side, number>>;
 }
 
 /** Older generations come first, so parents are always ready before their children. */
+const COUPLE = { father: 4, mother: 5 };
 export const PLACES: readonly Place[] = [
-  { role: 'Grandfather', male: true, ages: [71, 83] },
-  { role: 'Grandmother', male: false, ages: [71, 83] },
-  { role: 'Grandfather', male: true, ages: [71, 83] },
-  { role: 'Grandmother', male: false, ages: [71, 83] },
-  { role: 'Father', male: true, ages: [44, 52], parents: [1, 0] },
-  { role: 'Mother', male: false, ages: [44, 52], parents: [3, 2] },
-  { role: 'Son', male: true, ages: [18, 26], parents: [5, 4] },
-  { role: 'Daughter', male: false, ages: [18, 26], parents: [5, 4] },
-  { role: 'Son', male: true, ages: [18, 26], parents: [5, 4] },
-  { role: 'Daughter', male: false, ages: [18, 26], parents: [5, 4] },
+  { male: true, ages: [71, 83] },
+  { male: false, ages: [71, 83] },
+  { male: true, ages: [71, 83] },
+  { male: false, ages: [71, 83] },
+  { male: true, ages: [44, 52], parents: { father: 0, mother: 1 } },
+  { male: false, ages: [44, 52], parents: { father: 2, mother: 3 } },
+  { ages: [18, 26], parents: COUPLE },
+  { ages: [18, 26], parents: COUPLE },
+  { ages: [18, 26], parents: COUPLE },
+  { ages: [18, 26], parents: COUPLE },
 ];
+export const isGrandparent = (index: number) => !PLACES[index].parents;
+export const isGrandchild = (index: number) => PLACES[index].parents === COUPLE;
+
+export function roleOf(index: number, { body: { male } }: Person): string {
+  if (isGrandparent(index)) return male ? 'Grandfather' : 'Grandmother';
+  if (isGrandchild(index)) return male ? 'Son' : 'Daughter';
+  return male ? 'Father' : 'Mother';
+}
+
+/** Lives are plain here, so that nothing distracts from what is inherited. */
+function lifeAt(lives: number, index: number): Life {
+  const rng = new Rng(lives + index * 7919);
+  const [youngest, oldest] = PLACES[index].ages;
+  return {
+    seed: rng.seed(),
+    expression: 'calm',
+    age: { v: 0, s: Math.round(rng.range(youngest, oldest)) },
+    weight: { v: 0, s: 0.5 },
+    condition: named('condition', 'healthy'),
+    brokenNose: named('brokenNose', 'none'),
+    scar: named('scar', 'none'),
+    // Shows the ears and the hairline.
+    cut: named('cut', 'swept back'),
+    // Shows where a beard grows, without hiding the jaw.
+    trim: named('trim', 'stubble'),
+    dye: named('dye', 'none'),
+  };
+}
 
 /** A stranger's seed decides their people first, and then their genes. */
 const ancestryOf = (rng: Rng) => ANCESTRIES[Math.floor(rng.next() * ANCESTRIES.length)];
 /** How often a couple comes from one people. Otherwise every family would blend into the same middle. */
 const SHARED = 0.6;
 
-/** The genes of skin tone, with the strongest in the middle, so that no end of a slider jumps. */
-const TONE = (([strongest, ...rest]) => [...rest.slice(0, 4), strongest, ...rest.slice(4)])(GENE_PLACES.amounts.tone);
-/** The highest number that `Passed` can hold for a feature. */
-export const mostOf = (id: GeneTrait) => (id === 'skinTone' ? TONE.length : 1);
-
-/** What chance passes on. A seed always gives the same. */
-export function drawn(seed: number): Passed {
+function bornFrom(seed: number, male: boolean): Genome {
   const rng = new Rng(seed);
-  const strand = () => {
-    const from = shuffle(rng.seed());
-    // The strongest gene of a feature decides for all of it.
-    return GENE_TRAITS.map((id) => (id === 'skinTone' ? TONE.reduce((sum, i) => sum + from[i], 0) : from[placesOf(id)[0]]));
-  };
-  return { mother: strand(), father: strand() };
+  return founder(rng, ancestryOf(rng), male);
+}
+function genomeOf({ seed, features }: Stranger, male: boolean): Genome {
+  let genome = bornFrom(seed, male);
+  for (const [id, donor] of Object.entries(features) as [GeneTrait, number][]) genome = graft(genome, bornFrom(donor, male), id);
+  return genome;
 }
 
-function shuffleOf(passed: readonly number[]): Shuffle {
-  const from = new Uint8Array(GENES);
-  GENE_TRAITS.forEach((id, i) => {
-    if (id === 'skinTone') TONE.forEach((place, n) => (from[place] = Number(n < passed[i])));
-    else for (const place of placesOf(id)) from[place] = passed[i];
-  });
-  return from;
-}
-
-function strangerGenes(seed: number): Genome {
-  const rng = new Rng(seed);
-  return founder(rng, ancestryOf(rng));
-}
-
-function personAt(slot: Slot, index: number, older: readonly Relative[]): Relative {
-  const { male, ages, parents } = PLACES[index];
-  const life = randomLife(male, slot.seed, ages);
-  if (!parents || !('passed' in slot)) {
-    const genome = 'genes' in slot ? rewrite(strangerGenes(slot.seed), slot.genes) : strangerGenes(slot.seed);
-    const [mother, father] = SIDES.map((_, side) => new Uint8Array(GENES).fill(2 * index + side));
-    return { ...personOf({ genome, life }), origins: { mother, father } };
+function personAt(slot: Slot, index: number, lives: number, older: readonly Relative[]): Relative {
+  const life = lifeAt(lives, index);
+  const { parents, male = false } = PLACES[index];
+  if ('seed' in slot || !parents) {
+    if (!('seed' in slot)) throw new Error('A descendant stands in the place of a grandparent');
+    const from = (side: number): Strand => new Uint8Array(GENES).fill(2 * index + side);
+    return { ...personOf({ genome: genomeOf(slot, male), life }), origins: { mother: from(0), father: from(1) } };
   }
-  const [mother, father] = parents.map((i) => older[i]);
-  const [hers, his] = SIDES.map((side) => shuffleOf(slot.passed[side]));
-  const genome = { mother: pass(mother.genome, hers), father: pass(father.genome, his) };
-  return { ...personOf({ genome, life }), origins: { mother: pass(mother.origins, hers), father: pass(father.origins, his) } };
+  const strands = (side: Side) => {
+    const parent = older[parents[side]];
+    const from = shuffle(slot[side], side === 'father');
+    return [pass(parent.genome, from), pass(parent.origins, from)] as const;
+  };
+  const [mother, father] = [strands('mother'), strands('father')];
+  return { ...personOf({ genome: { mother: mother[0], father: father[0] }, life }), origins: { mother: mother[1], father: father[1] } };
 }
 
-export function peopleOf(family: Family): Relative[] {
+export function peopleOf({ lives, slots }: Family): Relative[] {
   const people: Relative[] = [];
-  family.forEach((slot, i) => people.push(personAt(slot, i, people)));
+  slots.forEach((slot, i) => people.push(personAt(slot, i, lives, people)));
   return people;
 }
 
-/** One strand as a genome that has it twice, to name or change a single copy. */
-export const alone = (genome: Genome, side: Side): Genome => ({ mother: genome[side], father: genome[side] });
-
-/** The same family after a change to one copy of a grandparent. */
-function withGenes(family: Family, index: number, side: Side, changes: Readonly<Record<number, number>>): Family {
-  const slot = family[index];
-  if (!('genes' in slot)) return family;
-  const genes: Record<number, number> = { ...slot.genes };
-  const born = strangerGenes(slot.seed)[side];
-  for (const [key, version] of Object.entries(changes)) {
-    const [place, at] = [Number(key), Number(key) + (side === 'father' ? GENES : 0)];
-    if (born[place] === version) delete genes[at];
-    else genes[at] = version;
-  }
-  return family.map((s, i) => (i === index ? { ...slot, genes } : s));
-}
-export const withShape = (family: Family, index: number, side: Side, id: FaceTrait, version: number): Family => withGenes(family, index, side, { [GENE_PLACES.shape[id]]: version });
-export function withLook(family: Family, index: number, side: Side, genome: Genome, look: Look): Family {
-  const changes = Object.entries(setLook(alone(genome, side), look)).filter(([place]) => Number(place) < GENES);
-  return withGenes(family, index, side, Object.fromEntries(changes));
+/** The parents must be a man and a woman. Only a father's half decides that. */
+export function fits(people: readonly Relative[]): boolean {
+  return PLACES.every(({ male }, i) => male === undefined || isMale(people[i].genome) === male);
 }
 
-/** The same family after one parent of a descendant passes on something else. */
-export function withPassed(family: Family, index: number, side: Side, id: GeneTrait, value: number): Family {
-  const slot = family[index];
-  if (!('passed' in slot)) return family;
-  const strand = slot.passed[side].map((old, i) => (GENE_TRAITS[i] === id ? value : old));
-  return family.map((s, i) => (i === index ? { ...slot, passed: { ...slot.passed, [side]: strand } } : s));
+const newHalf = (rng: Rng, index: number, side: Side): number => {
+  const { male } = PLACES[index];
+  let seed = rng.seed();
+  // A father passes on the strand with his Y, or the one with his X.
+  while (side === 'father' && male !== undefined && Boolean(shuffle(seed, true)[GENES - 1]) !== male) seed = rng.seed();
+  return seed;
+};
+const newChild = (rng: Rng, index: number): Child => ({ father: newHalf(rng, index, 'father'), mother: newHalf(rng, index, 'mother') });
+
+const put = (family: Family, index: number, slot: Slot): Family => ({ ...family, slots: family.slots.map((old, i) => (i === index ? slot : old)) });
+
+/** The same family after chance decides again what these parents passed on. */
+export function rerollHalves(family: Family, index: number, sides: readonly Side[], seed: number): Family {
+  const slot = family.slots[index];
+  if ('seed' in slot) return family;
+  const rng = new Rng(seed);
+  return put(family, index, { ...slot, ...Object.fromEntries(sides.map((side) => [side, newHalf(rng, index, side)])) });
 }
 
-/** As they were before any change. */
-export const original = (slot: Slot): Slot => ('passed' in slot ? newChild(slot.seed) : { seed: slot.seed, genes: {} });
-const newChild = (seed: number): Child => ({ seed, passed: drawn(seed) });
-export const isOriginal = (slot: Slot): boolean =>
-  'passed' in slot ? SIDES.every((side) => drawn(slot.seed)[side].join() === slot.passed[side].join()) : Object.keys(slot.genes).length === 0;
+/** The same family after a grandparent gets one feature of another stranger, always visibly different. */
+export function rerollFeature(family: Family, index: number, id: GeneTrait, seed: number): Family {
+  const slot = family.slots[index];
+  if (!('seed' in slot)) return family;
+  const rng = new Rng(seed);
+  const male = PLACES[index].male!;
+  const now = kindOf(genomeOf(slot, male), id);
+  let next = slot;
+  for (let i = 0; i < 60 && (next === slot || kindOf(genomeOf(next, male), id) === now); i++) next = { ...slot, features: { ...slot.features, [id]: rng.seed() } };
+  return put(family, index, next);
+}
 
 /** Tries several strangers for a place, and keeps a striking one who is unlike the others. */
-function findDistinct(rng: Rng, index: number, others: readonly Relative[], tries: number, ancestry?: Ancestry): Slot {
-  let best: { slot: Slot; score: number } | null = null;
+function findDistinct(rng: Rng, index: number, lives: number, others: readonly Relative[], tries: number, ancestry?: Ancestry): Stranger {
+  let best: { slot: Stranger; score: number } | null = null;
   for (let i = 0; i < tries; i++) {
     let seed = rng.seed();
     while (ancestry && ancestryOf(new Rng(seed)) !== ancestry) seed = rng.seed();
-    const slot = { seed, genes: {} };
-    const person = personAt(slot, index, []);
+    const slot = { seed, features: {} };
+    const person = personAt(slot, index, lives, []);
     const score = Math.min(9, ...others.map((other) => difference(person, other))) + striking(person);
     if (!best || score > best.score) best = { slot, score };
   }
   return best!.slot;
 }
 
+/** The same family with another stranger as a grandparent. */
+export function rerollStranger(family: Family, index: number, seed: number): Family {
+  const others = peopleOf(family).filter((_, i) => i !== index && isGrandparent(i));
+  return put(family, index, findDistinct(new Rng(seed), index, family.lives, others, 6));
+}
+
 /** Only the grandparents are chosen. Choosing among children would fake the resemblance. */
 export function castFamily(seed: number): Family {
   const rng = new Rng(seed);
+  const lives = rng.seed();
   const strangers: Relative[] = [];
   let partner: Ancestry | undefined;
-  return PLACES.map((place, index) => {
-    if (place.parents) return newChild(rng.seed());
+  const slots = PLACES.map(({ parents, male }, index): Slot => {
+    if (parents) return newChild(rng, index);
     // Each grandmother follows her husband in the list.
-    const shared = !place.male && rng.next() < SHARED ? partner : undefined;
-    const slot = findDistinct(rng, index, strangers, strangers.length ? 14 : 6, shared);
+    const shared = !male && rng.next() < SHARED ? partner : undefined;
+    const slot = findDistinct(rng, index, lives, strangers, strangers.length ? 14 : 6, shared);
     partner = ancestryOf(new Rng(slot.seed));
-    strangers.push(personAt(slot, index, []));
+    strangers.push(personAt(slot, index, lives, []));
     return slot;
   });
+  return { lives, slots };
 }
 
-/** Someone new in the same place. A descendant gets the same parents. */
-export function recast(family: Family, index: number, seed: number): Slot {
-  const place = PLACES[index];
-  const rng = new Rng(seed);
-  if (place.parents) return newChild(rng.seed());
-  return findDistinct(rng, index, peopleOf(family).filter((_, i) => i !== index && !PLACES[i].parents), 6);
-}
+/** The order of features in links. */
+export const FEATURES = GENE_TRAITS;

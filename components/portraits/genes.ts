@@ -3,10 +3,10 @@
  * weak ones adjust single measurements, so that no two noses are quite the same.
  */
 
-import { CHROMOSOME, GENES, VERSIONS, type Genome, type Strand } from './genetics';
+import { CHROMOSOME, copiesAt, GENES, SEX, VERSIONS, X, Y, type Genome, type Strand } from './genetics';
 import { clamp } from './model/vec';
 import type { Rng } from './rng';
-import { designs, FACE_TRAITS, type Amount, type Ancestry, type FaceTrait, type GeneTrait, type Measure, type Measures, type Rgb } from './traits';
+import { designs, FACE_TRAITS, isShape, type Amount, type Ancestry, type FaceTrait, type GeneTrait, type Measure, type Measures, type Rgb, type ScaleTrait } from './traits';
 
 /** The measurements that weak genes adjust, by feature. */
 const WEAK: Record<FaceTrait, readonly Measure[]> = {
@@ -28,6 +28,9 @@ const AMOUNTS: Record<Amount, number> = {
   thickness: 2, hairline: 1, peak: 1, beardDensity: 2, beardReach: 1, beardStart: 1,
 };
 
+/** How many of these genes, from the strongest on, are on the X. A man gets those only from his mother. */
+const ON_X: Partial<Record<Amount, number>> = { hairLoss: 1, thickness: 2 };
+
 /** How many places at the end of each chromosome belong to amounts. */
 const SCATTERED = 4;
 
@@ -37,10 +40,12 @@ const SCATTERED = 4;
  * of dark and fair parents gets some of each, and rarely all of one.
  */
 export const PLACES = (() => {
-  const places = Array.from({ length: GENES }, (_, i) => i);
+  const places = Array.from({ length: SEX }, (_, i) => i);
   const near = places.filter((i) => i % CHROMOSOME < CHROMOSOME - SCATTERED);
   const apart = places.filter((i) => i % CHROMOSOME >= CHROMOSOME - SCATTERED).sort((a, b) => (a % CHROMOSOME) - (b % CHROMOSOME) || a - b);
-  // What stays in either list is spare, for whatever comes later.
+  // The first gene there says whether it is an X or a Y.
+  const onX = Array.from({ length: CHROMOSOME - 1 }, (_, i) => SEX + 1 + i);
+  // What stays in any list is spare, for whatever comes later.
   const take = (count: number, from = near) => {
     if (from.length < count) throw new Error('More genes are described than fit in a genome');
     return from.splice(0, count);
@@ -53,82 +58,38 @@ export const PLACES = (() => {
   }
   const [red] = take(1, apart);
   const amounts = {} as Record<Amount, number[]>;
-  for (const key of Object.keys(AMOUNTS) as Amount[]) amounts[key] = take(AMOUNTS[key], apart);
+  for (const key of Object.keys(AMOUNTS) as Amount[]) {
+    const linked = ON_X[key] ?? 0;
+    amounts[key] = [...take(linked, onX), ...take(AMOUNTS[key] - linked, apart)];
+  }
   return { shape, weak, red, amounts };
 })();
 
 /** Versions of the red hair gene from here up are red. It takes two of them. */
 const RED = 12;
 
-const LABELS: Partial<Record<Measure, string>> = {
-  headWidth: 'Width', headHeight: 'Height', headDepth: 'Depth', faceLength: 'Face length', foreheadWidth: 'Forehead width', foreheadSlope: 'Forehead slope',
-  jawWidth: 'Width', jawDrop: 'Corner drop', chinWidth: 'Chin width', chinLength: 'Chin length', chinForward: 'Chin reach', cleft: 'Cleft',
-  boneWidth: 'Bone width', boneForward: 'Bone reach', cheekFull: 'Fullness',
-  browRidge: 'Ridge', browHeight: 'Height', browArch: 'Arch', browTilt: 'Tilt', browThick: 'Thickness', browGap: 'Gap',
-  eyeOpen: 'Opening', eyeWidth: 'Width', eyeSpacing: 'Spacing', eyeTilt: 'Tilt', eyeDepth: 'Depth', eyeHood: 'Hood', eyeFold: 'Fold',
-  noseLength: 'Length', noseOut: 'Reach', noseWidth: 'Width', bridgeHigh: 'Bridge height', bridgeWidth: 'Bridge width', noseHump: 'Hump', tipDroop: 'Droop', tipSize: 'Tip size',
-  mouthWidth: 'Width', upperLip: 'Upper lip', lowerLip: 'Lower lip', mouthOut: 'Reach', mouthCurve: 'Curve',
-  earSize: 'Size', earOut: 'Angle', earLobe: 'Lobe', earPoint: 'Point',
+/** The amounts behind each feature that has no shapes, with the most telling first. */
+export const AMOUNTS_OF: Record<ScaleTrait, readonly Amount[]> = {
+  frame: ['frame'], eyeColor: ['eyeDark', 'eyeGold'], skinTone: ['tone'], undertone: ['undertone'], freckles: ['freckles'],
+  hairColor: ['hairDark', 'hairWarm'], hairTexture: ['curl', 'thickness'], hairline: ['hairline', 'peak'], hairLoss: ['hairLoss'], greying: ['greying'],
+  beardGrowth: ['beardDensity', 'beardReach', 'beardStart'],
 };
-
-/** Genes that are shown and changed together: one strong gene, or several weak ones that do the same. */
-export interface Block {
-  /** The feature it is listed under. */
-  trait: GeneTrait;
-  label: string;
-  places: readonly number[];
-  kind: 'shape' | 'red' | 'amount';
-  /** The age at which it shows best, for genes that the years hide or bring out. */
-  age?: number;
-}
-
-/** Every gene that does something, by feature, with the strongest first. */
-export const BLOCKS: readonly Block[] = (() => {
-  const { shape, weak, red, amounts } = PLACES;
-  const blocks: Block[] = [];
-  for (const feature of FACE_TRAITS) {
-    blocks.push({ trait: feature, label: 'Shape', places: [shape[feature]], kind: 'shape' });
-    for (const w of weak) if (w.feature === feature) blocks.push({ trait: feature, label: LABELS[w.measure] ?? w.measure, places: w.places, kind: 'amount' });
-  }
-  const add = (trait: GeneTrait, key: Amount, label: string, age?: number) => {
-    const [first, ...rest] = amounts[key];
-    blocks.push({ trait, label, places: [first], kind: 'amount', age });
-    if (rest.length) blocks.push({ trait, label: `${label}, small genes`, places: rest, kind: 'amount', age });
-  };
-  add('frame', 'frame', 'Sturdiness');
-  add('skinTone', 'tone', 'Melanin');
-  add('undertone', 'undertone', 'Gold');
-  add('freckles', 'freckles', 'Freckles');
-  blocks.push({ trait: 'hairColor', label: 'Red', places: [red], kind: 'red', age: 30 });
-  add('hairColor', 'hairDark', 'Darkness', 30);
-  add('hairColor', 'hairWarm', 'Warmth', 30);
-  add('hairTexture', 'curl', 'Curl', 30);
-  add('hairTexture', 'thickness', 'Thickness', 30);
-  add('hairline', 'hairline', 'Height', 30);
-  add('hairline', 'peak', "Widow's peak", 30);
-  add('hairLoss', 'hairLoss', 'Early loss', 60);
-  add('greying', 'greying', 'Early grey', 54);
-  add('beardGrowth', 'beardDensity', 'Density', 35);
-  add('beardGrowth', 'beardReach', 'Reach', 35);
-  add('beardGrowth', 'beardStart', 'Late start', 22);
-  add('eyeColor', 'eyeDark', 'Darkness');
-  add('eyeColor', 'eyeGold', 'Gold');
-  return blocks;
-})();
-
-/** The block at each place, or nothing for a spare gene. */
-export const BLOCK_AT: readonly (Block | undefined)[] = Array.from({ length: GENES }, (_, i) => BLOCKS.find(({ places }) => places.includes(i)));
 
 export const isRed = (version: number) => version >= RED;
 
 /** How much of a feature's shape comes from the mother's copy, 0 to 1. */
-export function motherShows({ mother, father }: Genome, place: number): number {
-  const [a, b] = [dominance(place, mother[place]), dominance(place, father[place])];
+export function motherShows({ mother, father }: Genome, feature: FaceTrait): number {
+  const place = PLACES.shape[feature];
+  const [a, b] = [dominance(feature, mother[place]), dominance(feature, father[place])];
   return a / (a + b);
 }
 
 /** The genes behind a feature. */
-export const placesOf = (id: GeneTrait): readonly number[] => BLOCKS.filter(({ trait }) => trait === id).flatMap(({ places }) => places);
+export function placesOf(id: GeneTrait): readonly number[] {
+  if (isShape(id)) return [PLACES.shape[id], ...PLACES.weak.filter(({ feature }) => feature === id).flatMap(({ places }) => places)];
+  const places = AMOUNTS_OF[id].flatMap((key) => PLACES.amounts[key]);
+  return id === 'hairColor' ? [...places, PLACES.red] : places;
+}
 
 /** A genome with the genes for one trait taken from another. */
 export function graft(genome: Genome, donor: Genome, id: GeneTrait): Genome {
@@ -145,17 +106,15 @@ export function graft(genome: Genome, donor: Genome, id: GeneTrait): Genome {
  */
 const CONTRAST = 2.4;
 /** Shapes are listed from the strongest to the weakest. Versions without a design are the weakest. */
-function dominance(place: number, version: number): number {
-  const block = BLOCK_AT[place];
-  if (block?.kind !== 'shape') return 1;
-  const last = designs(block.trait as FaceTrait).length - 1;
+function dominance(feature: FaceTrait, version: number): number {
+  const last = designs(feature).length - 1;
   return Math.exp((-CONTRAST * Math.min(version, last)) / last);
 }
 
 /** The shape of a feature that the genes describe, before sex and age. */
 export function shapeOf({ mother, father }: Genome, feature: FaceTrait): Measures {
   const place = PLACES.shape[feature];
-  const share = motherShows({ mother, father }, place);
+  const share = motherShows({ mother, father }, feature);
   const shape: Measures = {};
   for (const [version, part] of [[mother[place], share], [father[place], 1 - share]] as const) {
     // Versions without a design of their own are plain.
@@ -172,7 +131,8 @@ export function shapeOf({ mother, father }: Genome, feature: FaceTrait): Measure
 export const WEAK_REACH = WEAK_SIZE * WEAK_EACH * 2;
 
 /** How much the genes give of something, from 0 to 1. */
-export function amountOf({ mother, father }: Genome, key: Amount): number {
+export function amountOf(genome: Genome, key: Amount): number {
+  const { mother, father } = genome;
   const places = PLACES.amounts[key];
   if (key === 'eyeDark') {
     // For eyes, dark wins over light in the strongest gene.
@@ -181,8 +141,9 @@ export function amountOf({ mother, father }: Genome, key: Amount): number {
     const others = rest.reduce((sum, i) => sum + mother[i] + father[i], 0) / (2 * rest.length);
     return (0.7 * (0.8 * high + 0.2 * low) + 0.3 * others) / (VERSIONS - 1);
   }
-  const total = places.reduce((sum, place, i) => sum + weightOf(i) * (mother[place] + father[place]), 0);
-  return total / (2 * (VERSIONS - 1) * places.reduce((sum, _, i) => sum + weightOf(i), 0));
+  const average = (all: readonly number[]) => all.reduce((sum, x) => sum + x, 0) / all.length;
+  const total = places.reduce((sum, place, i) => sum + weightOf(i) * average(copiesAt(genome, place)), 0);
+  return total / ((VERSIONS - 1) * places.reduce((sum, _, i) => sum + weightOf(i), 0));
 }
 /** The strongest gene of an amount counts as much as three others. */
 export const weightOf = (i: number) => (i === 0 ? 3 : 1);
@@ -221,8 +182,8 @@ export function eyeColorOf(genome: Genome): Rgb {
 }
 
 /** The genome of a stranger. An ancestry is how common each version is among its people. */
-export function founder(rng: Rng, ancestry: Ancestry): Genome {
-  const strand = (): Strand => {
+export function founder(rng: Rng, ancestry: Ancestry, male: boolean): Genome {
+  const strand = (sex: number): Strand => {
     const genes = Uint8Array.from({ length: GENES }, () => Math.floor(rng.next() * VERSIONS));
     for (const feature of FACE_TRAITS) {
       const common = ancestry.common[feature] ?? {};
@@ -244,7 +205,8 @@ export function founder(rng: Rng, ancestry: Ancestry): Genome {
     around('eyeDark', ancestry.eyeDark);
     around('curl', ancestry.curl);
     around('beardDensity', ancestry.beard ?? 0.55);
+    genes[SEX] = sex;
     return genes;
   };
-  return { mother: strand(), father: strand() };
+  return { mother: strand(X), father: strand(male ? Y : X) };
 }

@@ -4,7 +4,7 @@ import './style.css';
 import { randomPerson, type Changeable } from './cast';
 import { mainShape, nearestLook, rerollGenes, setAmount, setLook, setShape, setStrength, strengthOf } from '../../../components/portraits/change';
 import { amountOf } from '../../../components/portraits/genes';
-import { rewrite, type GeneEdits } from '../../../components/portraits/genetics';
+import { rewrite, withSex, type GeneEdits } from '../../../components/portraits/genetics';
 import { skinTone } from '../../../components/portraits/model/face';
 import type { Part } from '../../../components/portraits/model/mesh';
 import { describe, personOf, relive, rerollLife, revealing, type Character, type Choice, type Person } from '../../../components/portraits/person';
@@ -94,7 +94,7 @@ const available = (id: Changeable, male: boolean) => male || (id !== 'trim' && i
 
 /** The person a first visit opens on, as a link holds them. */
 const OPENING =
-  '1.CPVkxlRt8uzwlC8y2MohA90hGQz81UgwyKx7YjhDREjRJS_qYpUoDtSp0_CcQmDlPJolQfmZRO12iCtf9wSwajAUluYyD215SZH9HBJIKpWxLcp8TGRUdQLA789EM1p66UM1EkalErrnPrYnc0vuVQxNLVA-liUvircJSjzW8oUhKk1dj8c5rNrfAHUKWcy1Uy8iQz5NwujNbsc5gUgtbwnXmfMqVGx_ChvSRz450KFObhZGp1YrhsEm0NJDmJ6y4Emg7kdLJaQ.f30bahyup01200p02402y13752f02o02m';
+  '2.CPVkxlRt8uzzKS8y2MohA90hEFH81UgwyKx7YjmUREjRJS_qYpUoDtSp0_CcQmDlOEolQfmZRO12iCwP9wSwajAUluY7n215SZH9HBJIIlWxLcp8TGRUcAoADMMAAAAAAAAAAEalErrnPrYncjTuVQxNLVA-liNaircJSjzW8oUlS01dj8c5rNrfASUKWcy1Uy8iQzAtwujNbsc5gUgufwnXmfMqVGx_DUvSRz450KFObhpmp1YrhsEm0NBGGAn6AAAAAAAAAAA.30bahyup01200p02402y13752f02o02m';
 /** Their first option is to have none, so a strength means nothing there. */
 const OPTIONAL: ReadonlySet<LifeTrait> = new Set(['condition', 'scar', 'brokenNose']);
 
@@ -228,7 +228,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
       sitter = studio.sitter(person);
       stale = true;
     }
-    const words = describe(person, person.life.male ? 'Man' : 'Woman');
+    const words = describe(person, person.body.male ? 'Man' : 'Woman');
     $('who').textContent = words;
     canvas.setAttribute('aria-label', `${words}. Arrow keys turn the head.`);
     $<HTMLButtonElement>('undo').disabled = history.length === 0;
@@ -237,7 +237,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   }
 
   function render(): void {
-    if (!available(chosen, person.life.male)) chosen = chosen === 'trim' ? 'cut' : 'hairColor';
+    if (!available(chosen, person.body.male)) chosen = chosen === 'trim' ? 'cut' : 'hairColor';
     refresh();
     renderPanel();
   }
@@ -257,7 +257,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   const withGenes = (changes: GeneEdits): Person => personOf({ genome: rewrite(person.genome, changes), life: person.life });
 
   function choose(id: Changeable): void {
-    if (!available(id, person.life.male)) return;
+    if (!available(id, person.body.male)) return;
     chosen = id;
     renderPanel();
   }
@@ -278,7 +278,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   function renderPanel(): void {
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const group = groupOf(chosen);
-    const shown = (topics: readonly Topic[]) => topics.filter(({ id }) => available(id, person.life.male));
+    const shown = (topics: readonly Topic[]) => topics.filter(({ id }) => available(id, person.body.male));
     $('groups').replaceChildren(
       ...GROUPS.map((g) => tab(g.title, g === group, g !== group && g.topics.some(({ id }) => locked.has(id)), `group ${g.title}`, () => choose(shown(g.topics)[0].id))),
     );
@@ -309,7 +309,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     if (id === 'sex') {
       return (['woman', 'man'] as const).map((name) => {
         const male = name === 'man';
-        return { name, on: male === person.life.male, next: personOf({ genome: person.genome, life: { ...person.life, male } }) };
+        return { name, on: male === person.body.male, next: personOf({ genome: withSex(person.genome, male), life: person.life }) };
       });
     }
     if (isInherited(id)) {
@@ -453,7 +453,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   $('reroll').onclick = () => {
     const seed = randomSeed();
     if (chosen === 'sex') return;
-    commit(isInherited(chosen) ? withGenes(rerollGenes(person.genome, chosen, seed)) : withLife(chosen, rerollLife(person.life, chosen, seed)));
+    commit(isInherited(chosen) ? withGenes(rerollGenes(person.genome, chosen, seed)) : withLife(chosen, rerollLife(person, chosen, seed)));
   };
   $('lock').onchange = () => {
     if ($<HTMLInputElement>('lock').checked) locked.add(chosen);

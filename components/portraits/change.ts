@@ -4,7 +4,7 @@
  */
 
 import { amountOf, founder, graft, isRed, motherShows, PLACES, placesOf, redsOf, shapeOf, WEAK_REACH, weightOf } from './genes';
-import { GENES, VERSIONS, type GeneEdits, type Genome } from './genetics';
+import { GENES, isMale, VERSIONS, type GeneEdits, type Genome } from './genetics';
 import { Rng } from './rng';
 import { ANCESTRIES, designs, isShape, scale, type Amount, type FaceTrait, type GeneTrait, type Look, type Measure, type Measures, type ScaleTrait } from './traits';
 
@@ -44,7 +44,7 @@ export function setLook(genome: Genome, look: Look): GeneEdits {
 export function mainShape(genome: Genome, feature: FaceTrait): { version: number; clear: boolean } {
   const place = PLACES.shape[feature];
   const [a, b] = [genome.mother[place], genome.father[place]];
-  const share = motherShows(genome, place);
+  const share = motherShows(genome, feature);
   // Versions without a design are all the same plain shape.
   const same = a === b || Math.min(a, b) >= designs(feature).length;
   return { version: share >= 0.5 ? a : b, clear: same || Math.max(share, 1 - share) > 0.6 };
@@ -85,13 +85,15 @@ export function nearestLook(genome: Genome, id: ScaleTrait): number {
 /** Amounts that only tint a color say less about its name. */
 const AID: ReadonlySet<Amount> = new Set(['hairWarm', 'eyeGold']);
 
+/** What a feature is called, as a number: its main shape, or the look it is closest to. */
+export const kindOf = (genome: Genome, id: GeneTrait): number => (isShape(id) ? mainShape(genome, id).version : nearestLook(genome, id));
+
 /** The same feature from a stranger, always visibly different. */
 export function rerollGenes(genome: Genome, id: GeneTrait, seed: number): GeneEdits {
   const rng = new Rng(seed);
-  const kindOf = (g: Genome) => (isShape(id) ? mainShape(g, id).version : nearestLook(g, id));
   let next = genome;
-  for (let i = 0; i < 60 && (next === genome || kindOf(next) === kindOf(genome)); i++) {
-    next = graft(genome, founder(rng, ANCESTRIES[Math.floor(rng.next() * ANCESTRIES.length)]), id);
+  for (let i = 0; i < 60 && (next === genome || kindOf(next, id) === kindOf(genome, id)); i++) {
+    next = graft(genome, founder(rng, ANCESTRIES[Math.floor(rng.next() * ANCESTRIES.length)], isMale(genome)), id);
   }
   const changes: Changes = {};
   for (const i of placesOf(id)) [changes[i], changes[i + GENES]] = [next.mother[i], next.father[i]];

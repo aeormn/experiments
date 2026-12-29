@@ -2,7 +2,7 @@
 
 import { grow, type Body } from './body';
 import { PLACES } from './genes';
-import type { Genome } from './genetics';
+import { withSex, type Genome } from './genetics';
 import { clamp } from './model/vec';
 import { Rng } from './rng';
 import { designs, FACE_TRAITS, LIFE_TRAITS, shapeName, trait, type FaceTrait, type GeneTrait, type LifeTrait, type Measure, type Measures } from './traits';
@@ -19,7 +19,6 @@ export type Expression = (typeof EXPRESSIONS)[number];
 
 /** Everything about a person that children can't inherit. */
 export interface Life extends Record<LifeTrait, Choice> {
-  male: boolean;
   /** Decides small irregularities and other matters of luck. */
   seed: number;
   expression: Expression;
@@ -36,7 +35,7 @@ export interface Person extends Character {
   body: Body;
 }
 
-export const personOf = ({ genome, life }: Character): Person => ({ genome, life, body: grow(genome, { male: life.male, age: life.age.s, seed: life.seed }) });
+export const personOf = ({ genome, life }: Character): Person => ({ genome, life, body: grow(genome, { age: life.age.s, seed: life.seed }) });
 
 /** The same person after a change in their life. */
 export const relive = (person: Person, changes: Choices): Person => personOf({ genome: person.genome, life: { ...person.life, ...changes } });
@@ -51,7 +50,7 @@ const pick = (rng: Rng, id: LifeTrait, male: boolean, except = -1): number => rn
 /** Years, meals, weather, fights and taste. */
 export function randomLife(male: boolean, seed: number, [youngest, oldest]: readonly [number, number]): Life {
   const rng = new Rng(seed);
-  const life = { male, seed } as Life;
+  const life = { seed } as Life;
   for (const id of LIFE_TRAITS) life[id] = { v: pick(rng, id, male), s: rng.range(0.7, 1.1) };
   life.age.s = Math.round(rng.range(youngest, oldest));
   const years = (life.age.s - 18) / 62;
@@ -69,10 +68,10 @@ export function randomLife(male: boolean, seed: number, [youngest, oldest]: read
 }
 
 /** A new value for one thing in a life, always visibly different from the current one. */
-export function rerollLife(life: Life, id: LifeTrait, seed: number): Choice {
+export function rerollLife({ life, body }: Person, id: LifeTrait, seed: number): Choice {
   const rng = new Rng(seed);
   const { variants, stops } = trait(id);
-  const v = pick(rng, id, life.male, variants.length === 1 ? -1 : life[id].v);
+  const v = pick(rng, id, body.male, variants.length === 1 ? -1 : life[id].v);
   let s = rng.range(0.7, 1.3);
   if (stops) do s = rng.next(); while (Math.abs(s - life[id].s) < 0.2);
   if (id === 'age') do s = Math.round(rng.range(18, 80)); while (Math.abs(s - life.age.s) < 8);
@@ -102,7 +101,7 @@ export function difference(a: Person, b: Person): number {
   const hair = Math.hypot(...a.body.hair.color.map((c, i) => c - b.body.hair.color[i]));
   return (
     amount(a.body.tone, b.body.tone, 0.25, 1.6) + amount(a.life.age.s, b.life.age.s, 20, 1.5) + variant('cut', 0.9) + Math.min(0.7, hair * 1.6) +
-    variant('trim', a.life.male && b.life.male ? 0.8 : 0) + shape('head', 0.6) + shape('jaw', 0.5) + amount(a.life.weight.s, b.life.weight.s, 0.35, 0.7) +
+    variant('trim', a.body.male && b.body.male ? 0.8 : 0) + shape('head', 0.6) + shape('jaw', 0.5) + amount(a.life.weight.s, b.life.weight.s, 0.35, 0.7) +
     amount(a.body.frame, b.body.frame, 0.5, 0.4) + shape('nose', 0.4) + (a.life.expression === b.life.expression ? 0 : 0.3)
   );
 }
@@ -134,14 +133,15 @@ export function describe(person: Person, role: string): string {
   return [`${role}, ${Math.round(life.age.s)}`, ...bold].join(', ');
 }
 
-const named = (id: LifeTrait, name: string): Choice => ({ v: trait(id).variants.findIndex((variant) => variant.name === name), s: 1 });
+/** A choice by its name, at full strength. */
+export const named = (id: LifeTrait, name: string): Choice => ({ v: trait(id).variants.findIndex((variant) => variant.name === name), s: 1 });
 
 /** The same person at an age, and with enough hair, for the genes of a feature to show. Women become men to show a beard. */
 export function revealing(person: Person, id: GeneTrait, age: number): Person {
   const { genome, life } = person;
   const changes: Choices = { age: { v: 0, s: age }, dye: named('dye', 'none') };
-  if (id === 'beardGrowth') return personOf({ genome, life: { ...life, ...changes, trim: named('trim', 'full'), male: true } });
-  if (id === 'hairLoss' || id === 'hairline') changes.cut = named('cut', life.male ? 'cropped' : 'swept back');
+  if (id === 'beardGrowth') return personOf({ genome: withSex(genome, true), life: { ...life, ...changes, trim: named('trim', 'full') } });
+  if (id === 'hairLoss' || id === 'hairline') changes.cut = named('cut', person.body.male ? 'cropped' : 'swept back');
   else if (variantOf(life, 'cut').name === 'shaved') changes.cut = named('cut', 'swept back');
   return relive(person, changes);
 }

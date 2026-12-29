@@ -26,117 +26,74 @@ button.main { background: var(--ink); color: var(--ground); }
   button.main:hover:enabled { background: #fff8ec; }
 }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-input { accent-color: var(--warm); }
 b { font-weight: inherit; }
+p { margin: 0; }
 .home { color: var(--quiet); font-size: 14px; text-decoration: none; white-space: nowrap; }
 .home:hover { color: var(--ink); text-decoration: underline; }
 h1, h2 { margin: 0; font: 400 25px/1.15 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif; letter-spacing: -0.01em; }
+small { color: var(--quiet); font-size: 13px; }
 
 /* One screen: the family beside the panel. */
-body { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(380px, 31vw, 440px); }
+body { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(340px, 28vw, 400px); }
 #family { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); min-width: 0; min-height: 0; }
 #family header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
-#family h1 { margin-left: 12px; }
-#family header p { flex: 1; min-width: 0; margin: 0 8px; color: var(--quiet); font-size: 14px; line-height: 1.25; }
+#family h1 { flex: 1; margin-left: 12px; }
 #same[aria-pressed='true'] { color: var(--ground); background: var(--warm); }
 
-/* Each couple stands above their own child, and the two halves join in the last row. */
-#wall { display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: 8px 3px; min-height: 0; }
-#wall button:nth-child(5), #wall button:nth-child(6) { grid-column: span 2; }
-#wall button:nth-child(2), #wall button:nth-child(5) { margin-right: 5px; }
-#wall button:nth-child(3), #wall button:nth-child(6) { margin-left: 5px; }
-#wall button { position: relative; min-width: 0; padding: 0; border: 0; border-radius: 0; background: #2a2d34; overflow: hidden; }
-#wall canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#wall button::after { content: ''; position: absolute; inset: 0; border: 3px solid transparent; }
-#wall button[aria-pressed='true']::after { border-color: var(--ink); }
-#wall button:focus-visible { outline: 0; }
-#wall button:focus-visible::after { border: 4px double var(--ink); }
-@media (hover: hover) { #wall button[aria-pressed='false']:hover::after { border-color: var(--line); } }
-#wall .changed::after { animation: changed 1.8s ease-out; }
-@keyframes changed { 0%, 50% { border-color: var(--warm); } }
-
-/* Under each face, the two copies they carry, in the colors of the grandparents. */
-.copies { position: absolute; inset: auto 6px 6px; display: flex; justify-content: center; gap: 4px; font-size: 13px; line-height: 1.25; }
-.copies span { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 2px 7px 2px 5px; border-radius: 3px; background: rgb(22 24 29 / 0.8); color: var(--quiet); }
-.copies b, .cards b, .pair b, .end b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.copies i, .pair i, .end i { flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--paint); }
-.copies .followed { background: var(--paint); color: #16181d; }
-.copies .followed i { display: none; }
-.copies .followed { padding-left: 7px; }
+/* Every frame has the same size. A parent stands between their own parents. */
+#tree { --gap: 40px; position: relative; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); gap: var(--gap) 0; min-height: 0; padding: 0 14px 14px; }
+#tree button { position: relative; grid-column: span 2; justify-self: center; width: calc(100% - 14px); max-width: calc((100vh - 150px) / 3 * 1.15); min-width: 0; padding: 0; border: 0; border-radius: 3px; background: #2a2d34; overflow: hidden; }
+#tree button:nth-of-type(5) { grid-column: 2 / span 2; }
+#tree button:nth-of-type(6) { grid-column: 6 / span 2; }
+#tree canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* The two copies behind the chosen feature, in the colors of the grandparents. */
+#tree i { position: absolute; inset: auto 0 0; height: 8px; }
+#tree button::after { content: ''; position: absolute; inset: 0; border: 3px solid transparent; border-radius: 3px; }
+#tree button[aria-pressed='true']::after { border-color: var(--ink); }
+#tree button:focus-visible { outline: 0; }
+#tree button:focus-visible::after { border: 4px double var(--ink); }
+@media (hover: hover) { #tree button[aria-pressed='false']:hover::after { border-color: #5a606d; } }
+#tree .changed::after { animation: changed 2.6s ease-out; }
+@keyframes changed { 0%, 60% { border-color: var(--warm); } }
+#lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#lines path { fill: none; stroke-linejoin: round; }
+.quiet { stroke: #434854; stroke-width: 2; }
+.lit { stroke-width: 4; }
 
 #panel { --side: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; padding: 16px var(--side); overflow-y: auto; }
-#who { margin: 4px 0 0; color: var(--quiet); min-height: 2.8em; }
+#who { margin-top: 4px; color: var(--quiet); min-height: 2.8em; }
 #groups { display: grid; grid-template-columns: repeat(4, auto); border-bottom: 1px solid var(--line); }
 #groups button { padding: 8px 4px; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--quiet); margin-bottom: -1px; }
 #groups button[aria-pressed='true'] { color: var(--ink); border-color: var(--warm); }
-#traits { display: flex; gap: 2px; }
-#traits button { padding: 5px 9px; background: none; color: var(--quiet); }
+#traits { display: flex; flex-wrap: wrap; gap: 2px; }
+#traits button { padding: 5px 8px; background: none; color: var(--quiet); }
 #traits button[aria-pressed='true'] { color: var(--ground); background: var(--warm); }
 @media (hover: hover) { #groups button:hover, #traits button[aria-pressed='false']:hover { color: var(--ink); background: none; } }
 
-#editor { display: flex; flex-direction: column; gap: 12px; }
-small { color: var(--quiet); font-size: 13px; }
-/* The two copies of a grandparent. */
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.pair button { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 6px 9px; border: 2px solid transparent; }
-.pair button[aria-pressed='true'] { border-color: var(--paint); }
-.pair small { margin-left: auto; }
-.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 132px)); gap: 6px; }
-.cards.many { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.cards button { display: block; min-width: 0; padding: 0 0 4px; font-size: 13px; line-height: 1.3; color: var(--quiet); background: none; overflow: hidden; }
-.cards button[aria-pressed='true'] { color: var(--ink); border-color: var(--warm); }
-.cards canvas { display: block; width: 100%; aspect-ratio: 1; margin-bottom: 4px; background: #2a2d34; border-radius: 2px; }
-.cards b, .cards small { display: block; padding: 0 2px; }
-.cards small:empty { display: none; }
-.cards small, .end small { font-size: 12px; }
-.cards small { padding: 0; }
-.cards .copy canvas { margin: 0; }
-.cards .copy::before { content: ''; display: block; height: 6px; background: var(--paint); }
-.cards .copy b { margin-top: 4px; }
-/* What each parent passed on. */
-.parent p { display: flex; justify-content: space-between; gap: 6px; margin: 0 0 6px; }
-.blend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
-.blend input { grid-column: 1 / -1; width: 100%; margin: 0; height: 26px; }
-.end { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: 7px; min-width: 0; font-size: 14px; }
-.end:last-child { justify-content: end; }
-.end:last-child small { text-align: right; }
-.end small { grid-column: 1 / -1; }
-#about { flex: 1; margin: 0; min-height: 2.6em; font-size: 14px; line-height: 1.3; color: var(--quiet); }
-footer { display: flex; gap: 6px; border-top: 1px solid var(--line); padding-top: 14px; }
-footer button { flex: 1 1 auto; padding-inline: 6px; }
+/* Where the chosen feature came from. */
+#story { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+#summary { font-size: 17px; line-height: 1.35; min-height: 2.7em; }
+#copies { display: grid; gap: 14px; }
+#copies section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding-top: 10px; border-top: 1px solid var(--line); }
+#copies p { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.title { justify-content: space-between; color: var(--quiet); min-height: 32px; }
+.title button { padding: 4px 12px; }
+.copy i { flex: none; width: 26px; height: 12px; border-radius: 2px; }
+.copy small { margin-left: auto; white-space: nowrap; }
+.copy b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#copies .note, #remark { font-size: 14px; line-height: 1.3; color: var(--quiet); }
+#remark:empty { display: none; }
+#chance, footer { display: flex; gap: 6px; }
+#chance button, footer button { flex: 1 1 auto; padding-inline: 6px; }
+#one[hidden] { display: none; }
+footer { border-top: 1px solid var(--line); padding-top: 14px; }
 
-/* On shorter windows, both parents stand side by side. */
-@media (max-height: 779px), (max-width: 900px) {
-  #editor:has(.parent) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
-  .parent p { flex-direction: column; gap: 0; line-height: 1.3; }
-  .parent small { min-height: 1.3em; }
-  .cards small { font-size: 11px; }
-}
-@media (max-height: 779px) and (min-width: 901px) {
-  body { grid-template-columns: minmax(0, 1fr) 380px; }
+@media (max-height: 779px) {
+  #tree { --gap: 32px; }
   #panel { gap: 10px; padding-block: 12px; }
   #who { min-height: 0; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #story, #copies { gap: 10px; }
   footer { padding-top: 10px; }
-}
-@media (max-width: 1100px) { #family header p { height: 0; overflow: hidden; } }
-
-/* When space is shorter still, the versions form one row that slides sideways. */
-@media (max-width: 900px), (max-height: 619px) {
-  .cards.many {
-    display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(-1 * var(--side)); padding-inline: var(--side);
-    scroll-padding-inline: var(--side);
-  }
-  .cards.many button { flex: 0 0 96px; }
-}
-/* A mouse needs something to drag. */
-@media (hover: hover) { @media (max-width: 900px), (max-height: 619px) { .cards.many { scrollbar-width: thin; scrollbar-color: var(--line) transparent; } } }
-
-/* Narrow faces have no room for two names side by side. */
-@media (max-width: 1000px) {
-  .copies { inset: auto 3px 3px; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; line-height: 1.2; }
-  .copies span { max-width: 100%; padding: 1px 5px; }
-  .copies i { width: 8px; height: 8px; }
-  #wall canvas { height: calc(100% - 34px); }
 }
 
 /* On a phone, the family sits above the panel and takes what is left. */
@@ -144,69 +101,69 @@ footer button { flex: 1 1 auto; padding-inline: 6px; }
   body { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
   #family header { padding: 6px 10px; }
   #family header button { padding-block: 6px; font-size: 14px; }
+  #family .home { flex: 1; }
   #family h1 { display: none; }
-  #wall { gap: 4px 2px; }
-  #panel { --side: 14px; gap: 6px; padding: 8px var(--side) max(10px, env(safe-area-inset-bottom)); overflow: visible; }
+  #tree { --gap: 24px; padding: 0 6px 8px; }
+  #tree button { width: calc(100% - 6px); max-width: none; }
+  #tree i { height: 6px; }
+  .lit { stroke-width: 3; }
+  #panel { --side: 14px; gap: 7px; padding: 8px var(--side) max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); overflow: visible; }
   #panel header { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   #name { font-size: 18px; white-space: nowrap; }
   #who { margin: 0; min-height: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #groups button { padding-block: 6px; }
-  #traits { justify-content: space-between; gap: 0; }
+  #traits { flex-wrap: nowrap; justify-content: space-between; gap: 0; }
   #traits button { padding: 6px clamp(5px, 2.2vw, 12px); }
-  .cards { grid-template-columns: repeat(2, minmax(0, 92px)); }
   /* The same height for everyone, so that the family stays still. */
-  #editor { height: 166px; gap: 8px; align-content: start; }
-  #editor:has(.parent) { gap: 10px; }
-  .parent p { flex-direction: row; font-size: 13px; margin-bottom: 4px; white-space: nowrap; }
-  small { font-size: 12px; }
-  #about { flex: none; height: 2.6em; font-size: 13px; overflow: hidden; }
-  footer { padding-top: 8px; }
-}
-@media (max-width: 380px) {
-  footer { gap: 4px; }
-  footer button { padding-inline: 2px; font-size: 13px; }
-  .copies { font-size: 10px; }
+  #story { flex: none; height: 158px; gap: 5px; overflow: hidden; }
+  #summary { font-size: 14px; line-height: 1.3; min-height: 2.6em; }
+  #copies { grid-template-columns: 1fr 1fr; gap: 14px; }
+  #copies section { padding-top: 4px; gap: 2px; align-content: start; }
+  #copies .note, #remark { font-size: 12px; }
+  .title { font-size: 13px; min-height: 28px; white-space: nowrap; }
+  .title button { padding: 2px 9px; }
+  #copies .copy { gap: 6px; }
+  .copy i { width: 14px; }
+  .copy small { font-size: 12px; white-space: nowrap; }
+  footer { border: 0; padding: 0; }
 }
 @media (max-width: 900px) and (max-height: 720px) and (orientation: portrait) {
+  #tree { --gap: 18px; }
   #panel { gap: 5px; padding-top: 5px; }
   #panel header { display: none; }
   #groups button, #traits button { padding-block: 4px; }
-  #editor { height: 146px; gap: 5px; }
-  .pair button { padding-block: 3px; }
-  .cards.many button { flex-basis: 78px; }
-  #about { font-size: 12px; }
-  .parent small { font-size: 11px; }
-  /* The colors alone, so that the faces keep their room. The panel has the names. */
-  .copies { inset: auto 0 0; flex-direction: row; gap: 1px; }
-  .copies span, .copies .followed { flex: 1; height: 5px; padding: 0; border-radius: 0; background: var(--paint); opacity: 0.35; }
-  .copies .followed { height: 9px; opacity: 1; }
-  .copies { align-items: end; }
-  .copies i, .copies b { display: none; }
-  #wall canvas { height: calc(100% - 9px); }
+  #story { height: 166px; }
+  .title { font-size: 12px; min-height: 26px; }
+  .title button { padding: 1px 6px; }
+  #chance button, footer button { padding-block: 5px; }
 }
 /* A phone on its side. */
 @media (max-height: 520px) and (orientation: landscape) {
   body { grid-template-columns: minmax(0, 1fr) minmax(330px, 46%); }
   #family header { padding: 4px 10px; }
   #family header button { padding-block: 3px; font-size: 13px; }
-  #family h1, #family header p { display: none; }
   #family .home { flex: 1; }
-  #wall { row-gap: 3px; }
-  .copies { flex-direction: row; justify-content: center; font-size: 10px; }
-  .copies span, .copies .followed { gap: 3px; padding: 1px 3px; }
-  .copies i { width: 6px; height: 6px; }
-  #wall canvas { height: 100%; }
+  #family h1 { display: none; }
+  #tree { --gap: 18px; padding: 0 6px 6px; }
+  #tree button { width: calc(100% - 6px); }
+  #tree i { height: 5px; }
+  .lit { stroke-width: 3; }
   #panel { --side: 12px; gap: 5px; padding-block: 6px; }
   #panel header { display: none; }
   #groups button { padding-block: 3px; }
+  #traits { flex-wrap: nowrap; }
   #traits button { padding: 3px 7px; }
-  #editor { gap: 5px; }
-  .parent p { flex-direction: row; font-size: 13px; margin-bottom: 3px; }
-  .cards.many button { flex-basis: 78px; }
-  .pair button { padding-block: 3px; }
-  #about { font-size: 12px; min-height: 0; }
-  footer { padding-top: 6px; }
-  footer button { padding-block: 5px; }
+  #story { gap: 4px; }
+  #summary { font-size: 14px; line-height: 1.3; min-height: 2.6em; }
+  #copies { grid-template-columns: 1fr 1fr; gap: 14px; }
+  #copies section { padding-top: 4px; gap: 1px; align-content: start; }
+  #copies .note, #remark { font-size: 12px; line-height: 1.2; }
+  .title { font-size: 13px; min-height: 26px; }
+  .title button { padding: 2px 9px; }
+  #copies .copy { gap: 6px; }
+  .copy i { width: 14px; }
+  footer { padding-top: 5px; }
+  #chance button, footer button { padding-block: 4px; }
 }
 
 #failure { max-width: 32em; margin: 20vh auto; padding: 24px; }

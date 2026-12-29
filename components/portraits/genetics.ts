@@ -21,21 +21,41 @@ export interface Genome {
   readonly father: Strand;
 }
 
+/**
+ * The last chromosome is an X or a Y. Its first gene says which. The other genes of a Y
+ * are silent: they are passed on, but nothing reads them. So changing someone's sex is a
+ * change to one gene, and changing it back restores them.
+ */
+export const SEX = GENES - CHROMOSOME;
+export const X = 0;
+export const Y = VERSIONS - 1;
+export const hasY = (strand: Strand): boolean => strand[SEX] >= VERSIONS / 2;
+export const isMale = ({ mother, father }: Genome): boolean => hasY(mother) || hasY(father);
+export const withSex = (genome: Genome, male: boolean): Genome => rewrite(genome, { [SEX]: X, [SEX + GENES]: male ? Y : X });
+
+/** The versions that are read at a place. A man has only one of everything on the X. */
+export function copiesAt(genome: Genome, place: number): readonly number[] {
+  const { mother, father } = genome;
+  if (place > SEX && hasY(mother) !== hasY(father)) return [(hasY(mother) ? father : mother)[place]];
+  return [mother[place], father[place]];
+}
+
 /** Which of a parent's two strands each place is copied from: 0 for their mother's, 1 for their father's. */
 export type Shuffle = Uint8Array;
 
 /**
  * Chance decides what a parent passes on. The seed alone decides which places come
  * from where. So after a change to one gene of a parent, the same seed gives the same
- * child, except for that gene if they inherited it.
+ * child, except for that gene if they inherited it. X and Y never mix, so a man passes
+ * on one of them whole.
  */
-export function shuffle(seed: number): Shuffle {
+export function shuffle(seed: number, male: boolean): Shuffle {
   const rng = new Rng(seed);
   let from = 0;
   return Uint8Array.from({ length: GENES }, (_, i) => {
     const turn = rng.next();
     if (i % CHROMOSOME === 0) from = turn < 0.5 ? 0 : 1;
-    else if (turn < CROSSOVER) from = 1 - from;
+    else if (turn < CROSSOVER && !(male && i > SEX)) from = 1 - from;
     return from;
   });
 }

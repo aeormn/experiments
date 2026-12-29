@@ -85,7 +85,8 @@ const EXPRESSIONS: Record<Person['life']['expression'], Measures> = {
 };
 
 export function faceOf({ body, life }: Person): Face {
-  const { male, seed } = life;
+  const { male } = body;
+  const { seed } = life;
   const quirk = (i: number) => noise(seed, i);
 
   const measures: Measures = {};

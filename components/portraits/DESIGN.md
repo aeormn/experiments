@@ -5,12 +5,12 @@ and the [family](../../demos/002-family/DESIGN.md) both use it, and a
 strategy game might one day. The rules for components are in the
 [main design document](../../DESIGN.md).
 
-**Status, 2026-12-29:** everything below is built, except what is marked *(later)*.
+**Status, 2026-12-29:** everything below is built, except what is marked *(planned)* or *(later)*.
 
 ## Order of work
 
-1. Add the sex chromosomes, and rebuild [Family](../../demos/002-family/DESIGN.md) around
-   rerolls.
+1. Show the whole genome in [Family](../../demos/002-family/DESIGN.md), then inherited
+   features on the faces.
 2. Replace the pictures in [Portrait](../../demos/001-portrait/DESIGN.md) with sliders.
 3. Stop parts from cutting through each other. See *Clipping*.
 4. Give the editor saved images and the first attire.
@@ -45,8 +45,8 @@ now. The geometry and code here are new.
 
 | Part | Contains | Inherited |
 |---|---|---|
-| **Genome** | Shape of the face, frame, coloring, freckles, and how hair and beard grow | Yes |
-| **Life** | Sex, age, weight, skin condition, injuries, hairstyle, beard trim, dye, attire *(later)*, expression, small asymmetries | No |
+| **Genome** | Sex, shape of the face, frame, coloring, freckles, and how hair and beard grow | Yes |
+| **Life** | Age, weight, skin condition, injuries, hairstyle, beard trim, dye, attire *(later)*, expression, small asymmetries | No |
 
 There is no third layer. Changing an inherited feature changes the genome, so what
 you see is what children can inherit.
@@ -93,16 +93,16 @@ a sum of genes, although people have about 20,000 genes on 23 pairs. **The stron
 genes are our biggest invention.** Real faces come almost entirely from many weak genes.
 We keep them for now, because they make faces distinct and easy to describe.
 
-**Sex chromosomes** *(planned)*. One of the ten pairs becomes X and Y, so the genome doesn't
-grow. Sex then belongs to the genome, not to life.
+**Sex chromosomes.** One of the ten pairs is X and Y, so sex belongs to the genome, not to
+life.
 
 - A father passes his Y unchanged to sons, and his X unchanged to daughters. A mother
   shuffles her two X chromosomes like any other pair.
-- The main gene for hair loss moves to the X. A man gets it only from his mother, so it can
-  come from her father. Few other features need to depend on it for now.
-- *Open:* where does the new X or Y come from when the editor changes someone's sex, and
-  does changing back restore the old one?
-- *Open:* what else sits on the X? What is there now has to move.
+- The main gene for hair loss is on the X. A man gets it only from his mother, so it can
+  come from her father. Two genes for thickness of hair are there too, and most of the other
+  places are spare.
+- **The Y is a marker.** Its other genes are silent, but kept. The editor changes sex by
+  flipping the marker, so changing back restores the same person.
 
 **Dominance.** Two different versions of a shape mix, but one can win.
 

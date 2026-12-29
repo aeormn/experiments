@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Three generations of a low-poly family. Change a grandparent's genes and choose who inherits them." />
+    <meta name="description" content="Three generations of a low-poly family. Reroll what each parent passes on, and see who changes." />
     <meta name="theme-color" content="#16181d" />
     <title>Family</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23d9a066' d='M4 2h5v12l-5-4z'/><path fill='%236b4a3a' d='M9 2h3l1 6-4 6z'/></svg>" />
@@ -13,11 +13,10 @@
       <header>
         <a class="home" href="../">← Experiments</a>
         <h1>Family</h1>
-        <p>Change a grandparent, then choose what their descendants inherit.</p>
         <button id="same" type="button" title="Show everyone at 30, so that age hides nothing">Same age</button>
         <button id="all" type="button">New family</button>
       </header>
-      <div id="wall"></div>
+      <div id="tree"><svg id="lines" aria-hidden="true"></svg></div>
     </main>
     <aside id="panel" aria-label="The chosen person">
       <header>
@@ -26,12 +25,18 @@
       </header>
       <nav id="groups" aria-label="Kinds of features"></nav>
       <nav id="traits" aria-label="Features"></nav>
-      <div id="editor"></div>
-      <p id="about" aria-live="polite"></p>
+      <div id="story">
+        <p id="summary" aria-live="polite"></p>
+        <div id="copies"></div>
+        <p id="remark"></p>
+      </div>
+      <div id="chance">
+        <button id="whole" type="button" class="main"></button>
+        <button id="one" type="button"></button>
+      </div>
       <footer>
-        <button id="recast" type="button" class="main">Randomize person</button>
         <button id="undo" type="button">Undo</button>
-        <button id="reset" type="button">Reset</button>
+        <button id="reset" type="button" title="Back to the family as it was opened">Reset</button>
         <button id="copy" type="button">Copy link</button>
       </footer>
     </aside>
