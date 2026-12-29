@@ -44,15 +44,72 @@ Give a grandparent a nose, then route it down to a grandchild.
 the builder its genes can part. Weak genes travel with their feature and keep every nose a
 little different, but they are never mentioned.
 
-## Planned
+## Planned: reroll, see who changed, read why
 
-- **Open in editor** sends a person to the character editor. Everything that isn't
-  genetic is changed there, and not here.
+Agreed on 2026-12-29 and not built yet. It replaces the controls described above. Chance
+is the subject here, and deliberate design belongs in [Portrait](../001-portrait/DESIGN.md).
+In this order:
+
+1. **Genetics.** Add the sex chromosomes, as planned in the
+   [portrait builder](../../components/portraits/DESIGN.md). Features stop traveling whole,
+   so a child can get part of a nose from each grandparent.
+2. **Simpler lives.** Scars, broken noses, weathering and moods go, because they distract
+   from what is inherited. Everyone has average weight, a simple haircut that shows the
+   ears and the hairline, and stubble where it grows.
+3. **Family tree.** Everyone has a frame of the same size and shape, each parent is
+   centered under their own couple, and lines connect them. The sentence in the header
+   goes.
+4. **Rerolls instead of choices.**
+   - Parents and children: what came from the mother, from the father, or both. The other
+     half is held, so its part stays visible.
+   - Grandparents: a new stranger, or only the chosen feature. Then one change can be
+     followed down the family.
+   - Only genes change. Age and haircut stay, or they would hide what the genes did.
+   - The address needs a seed for each half, so old links stop working.
+   - Rerolling a grandchild can change their sex. The parents stay a man and a woman.
+5. **The whole genome.** Ten pairs of chromosomes, painted in the colors of the four
+   grandparents. A grandparent has one color, a parent two, and a child is a mosaic.
+   Pointing at a gene shows its feature, and pointing at a face shows its genes. On a
+   reroll, the strands of the parents visibly cross over and form the new one.
+6. **Highlights on the faces.** See below. This is the riskiest part, so try it on one
+   family before polishing it.
+
+**Highlights.** Choose someone, and the features they share by descent stay lit on their
+relatives while the rest of those faces dims. Dimming keeps the true colors, which a tint
+would spoil. It works in both directions: a grandparent shows what each descendant got.
+With no one chosen, the family looks normal.
+
+- A feature is **lit** when the copy shows in both people, and only **outlined** when one
+  of them carries it hidden. Otherwise the picture would claim a resemblance that isn't
+  there.
+- Measured on 250 families: the copy that shows most in a grandchild also shows most in
+  the grandparent it came from in 74% of cases. Of those, 76% have the same closest shape,
+  against 19% for the other grandparents.
+- It suits the eyes, brow, nose, mouth, ears, jaw, cheeks and hair. Skin tone, undertone,
+  freckles and frame have no place of their own on a face, so they belong in the genome.
+
+**Ages.** The family opens at their real ages, and **Same age** stays for now. Once
+[children have a head of their own](../../components/portraits/DESIGN.md), the grandchildren
+can differ more in age, some grown and some not.
+
+### Open questions
+
+- How should a highlight treat a feature that came partly from two grandparents?
+- The shape and the color of the eyes share one place on the face, and so do the color,
+  texture and line of the hair. How do we tell them apart?
+- What does the panel say in words once the pictures and the genome explain most of it?
+- Do both the genome and ten faces fit on a phone?
+- Which haircut hides the least, and is it the same for men and women?
+- Is it still fun without deliberate edits?
+
+### Later
+
+- **Open in editor** sends a person to the character editor.
 - **Guests from the editor** take the place of a grandparent. A second way to start
   would suit them better: a couple with four children, where the partner is rolled or
   also a guest.
-- **Strong and weak versions are marked** in the pictures, so that a visitor can
-  predict a child.
+- **An age slider for the whole family,** instead of Same age. Baldness, grey hair and
+  beards would arrive as inherited traits.
 - **More generations.** Measure first, without a page, whether faces stay distinct after
   ten of them. Then perhaps let a child continue the line.
 
@@ -66,6 +123,10 @@ A dynasty simulator belongs in its own experiment.
 
 ## Known weaknesses
 
+- The labels and controls are confusing, and a child is still hard to predict. The faces
+  themselves are different enough.
+- The parents look more important than they are, because their frames are twice as wide.
+  Without lines, the family looks like a grid.
 - Changing one copy of a shape can still change little, when the other copy is stronger.
 - Coloring is easier to trace than the shape of the face.
 - The older copies of a parent have no face to point to, only a name and a color.
@@ -75,8 +136,11 @@ A dynasty simulator belongs in its own experiment.
 
 - **Mutations,** for now. They were rare and mostly invisible, but needed a color and an
   explanation. Without them, every gene leads back to a grandparent.
-- **A map of the genome and controls for weak genes.** They were the hardest part to
-  understand, and the main idea doesn't need them.
+- **Controls for weak genes.** They were the hardest part to understand, and the main idea
+  doesn't need them.
+- **One version of each feature for a grandparent, or a stronger version that nearly always
+  wins.** Both would make children easier to predict, but only by simplifying biology.
+- **Everyone at one age from the start.** Real ages suit a family better.
 - **A large portrait of one person.** It hid the family that a change was meant to reach.
 
 ## Working on it

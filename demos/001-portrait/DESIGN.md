@@ -46,6 +46,18 @@ the haircut, beard trim and dye, and later attire.
 
 ## Planned
 
+**Sliders instead of pictures.** The pictures take too much room, help little, and spoil some
+of the discovery. Each feature gets two or three sliders, such as the length, width and
+bridge of a nose, and everything in a group is visible at once. They replace the choice of a
+shape, its strength and fine-tuning. Strangers are still made from the designed shapes. This
+comes after the new version of [Family](../002-family/DESIGN.md).
+
+- *Open:* which sliders does each feature get, and how many fit on a phone?
+- *Open:* weak genes alone don't reach the boldest shapes. A slider may also have to change
+  the strong gene, without a visible jump.
+- *Open:* what happens to things that are kinds and not amounts, such as haircuts and scars?
+- *Open:* a hooked nose now takes several moves. Is that discovery or work?
+
 **Save as an image.** The file can also contain the character, so that dropping it back
 restores them. Many sites remove such data, so the link stays the reliable way.
 

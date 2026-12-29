@@ -9,8 +9,12 @@ strategy game might one day. The rules for components are in the
 
 ## Order of work
 
-1. Give the editor saved images and the first attire.
-2. Connect the two with **See their children** and **Open in editor**.
+1. Add the sex chromosomes, and rebuild [Family](../../demos/002-family/DESIGN.md) around
+   rerolls.
+2. Replace the pictures in [Portrait](../../demos/001-portrait/DESIGN.md) with sliders.
+3. Stop parts from cutting through each other. See *Clipping*.
+4. Give the editor saved images and the first attire.
+5. Connect the two with **See their children** and **Open in editor**.
 
 ## What belongs here
 
@@ -80,6 +84,26 @@ Realism wins over convenience, but not to an extreme.
 - **An ancestry is how common each version of a gene is.** The peoples are invented
   and not shown.
 
+**The genome stays small,** so that a large simulation can hold everyone. 200 bytes a person
+is about 20 MB for 100,000 people. New features should use spare genes first.
+
+**How real it is.** Passing on is close to nature: one shuffled strand from each parent,
+with about one crossover for each chromosome. So are red hair, eye color, and skin tone as
+a sum of genes, although people have about 20,000 genes on 23 pairs. **The strong shape
+genes are our biggest invention.** Real faces come almost entirely from many weak genes.
+We keep them for now, because they make faces distinct and easy to describe.
+
+**Sex chromosomes** *(planned)*. One of the ten pairs becomes X and Y, so the genome doesn't
+grow. Sex then belongs to the genome, not to life.
+
+- A father passes his Y unchanged to sons, and his X unchanged to daughters. A mother
+  shuffles her two X chromosomes like any other pair.
+- The main gene for hair loss moves to the X. A man gets it only from his mother, so it can
+  come from her father. Few other features need to depend on it for now.
+- *Open:* where does the new X or Y come from when the editor changes someone's sex, and
+  does changing back restore the old one?
+- *Open:* what else sits on the X? What is there now has to move.
+
 **Dominance.** Two different versions of a shape mix, but one can win.
 
 - The stronger one shows about 71% in a typical pair, and at least 80% in a quarter of
@@ -136,6 +160,27 @@ man of 18 hardly shows. Beards start at the chin and reach the cheeks last.
 - **Marks attach to landmarks.** A scar through the left brow stays there on any head,
   parts the eyebrow, and can blind the eye. Tattoos and piercings should work this way.
 
+## Clipping
+
+Parts often cut through each other, such as skin through hair, and there is a hole between
+the jaw and the neck. The cause is general. Parts are built separately and kept apart by
+fixed distances. Hair is placed only at a few points, so it can cut through the head between
+them. The underside of the head was never closed.
+
+*(Planned)* General rules instead of one fix for each case:
+
+1. **Remove what is covered.** Skin under hair, beards and collars is cut away or pulled
+   inward, so it can't come through.
+2. **Build in layers.** Each part is pushed outside everything beneath it, also between its
+   points.
+3. **Join the neck to the jaw,** and limit turning to about 70° to each side.
+4. **Check automatically.** Generate hundreds of people, measure where parts cross, and look
+   at the worst.
+
+*Open:* hair that rests on shoulders is the hardest case, and may need its own rule. Pushing
+parts outward could also make hair and beards look thick. Attire will add more layers, so
+this comes first.
+
 ## Open for later
 
 - **Other peoples,** such as orcs and elves: new versions of genes and other
@@ -159,6 +204,7 @@ saves to protect could only add them at the end.
 
 ## Known weaknesses
 
+- Parts cut through each other. See *Clipping*.
 - Long hair can look stringy behind the neck, especially when coily.
 - Age lines sometimes look drawn on rather than carved.
 - Several bold features at full strength can become caricature.
