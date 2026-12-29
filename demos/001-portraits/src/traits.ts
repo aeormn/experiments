@@ -61,6 +61,9 @@ export interface Trait {
   ends?: readonly [low: Measures, high: Measures];
 }
 
+/** What the genes gave them. Its shape or color differs for each person. */
+const natural = shape('natural', 0);
+
 const bold = { label: 'Strength', min: 0, max: 1.6 };
 
 /** The order is part of shared links. After changing it, raise the version in link.ts. */
@@ -68,6 +71,7 @@ export const TRAITS = {
   head: {
     title: 'Head shape', layer: 'born', strength: bold,
     variants: [
+      natural,
       shape('oval', 1.2, { headWidth: -0.3, faceLength: 0.2 }),
       shape('round', [0.8, 1], { headWidth: 1.0, faceLength: -0.9, headHeight: -0.3 }),
       shape('long', 1, { headWidth: -0.9, faceLength: 1.3, headHeight: 0.4 }),
@@ -82,6 +86,7 @@ export const TRAITS = {
   jaw: {
     title: 'Jaw and chin', layer: 'born', strength: bold,
     variants: [
+      natural,
       shape('soft', 1.3, { jawWidth: -0.3, chinWidth: 0.2 }),
       shape('lantern', [0.8, 0.3], { jawWidth: 0.9, chinLength: 1.3, chinWidth: 0.9, jawDrop: 0.8 }),
       shape('square', [1.1, 0.5], { jawWidth: 1.4, jawDrop: 0.9, chinWidth: 1.0 }),
@@ -96,6 +101,7 @@ export const TRAITS = {
   cheeks: {
     title: 'Cheeks', layer: 'born', strength: bold,
     variants: [
+      natural,
       shape('plain', 1.2),
       shape('high', 1.1, { boneWidth: 1.0, boneForward: 1.1, cheekFull: -0.5 }),
       shape('hollow', [0.9, 0.5], { cheekFull: -1.6, boneWidth: 0.5 }),
@@ -107,6 +113,7 @@ export const TRAITS = {
   brow: {
     title: 'Brow', layer: 'born', strength: bold,
     variants: [
+      natural,
       shape('level', 1.2, { browArch: -0.5 }),
       shape('heavy', [1.1, 0.3], { browRidge: 1.5, browHeight: -0.7, browThick: 0.9 }),
       shape('arched', [0.6, 1.3], { browArch: 1.5, browHeight: 0.4, browThick: -0.2 }),
@@ -120,6 +127,7 @@ export const TRAITS = {
   eyes: {
     title: 'Eye shape', layer: 'born', strength: bold,
     variants: [
+      natural,
       shape('almond', 1.2, { eyeTilt: 0.5, eyeWidth: 0.4 }),
       shape('round', [0.8, 1.1], { eyeOpen: 1.2, eyeWidth: -0.3 }),
       shape('deep-set', [1, 0.6], { eyeDepth: 1.4, eyeOpen: -0.3, browRidge: 0.5 }),
@@ -135,6 +143,7 @@ export const TRAITS = {
   nose: {
     title: 'Nose', layer: 'born', strength: bold,
     variants: [
+      natural,
       shape('straight', 1.2, { bridgeHigh: 0.5 }),
       shape('hooked', [0.8, 0.5], { noseHump: 1.2, tipDroop: 1.2, noseOut: 0.7, bridgeHigh: 0.6, noseLength: 0.4 }),
       shape('snub', [0.6, 1.1], { tipDroop: -0.6, noseLength: -0.7, noseHump: -0.5, bridgeHigh: -0.3 }),
@@ -150,6 +159,7 @@ export const TRAITS = {
   mouth: {
     title: 'Mouth', layer: 'born', strength: bold,
     variants: [
+      natural,
       shape('even', 1.2),
       shape('full', [0.7, 1.2], { upperLip: 1.2, lowerLip: 1.2, mouthOut: 0.4 }),
       shape('thin', [1, 0.6], { upperLip: -1.2, lowerLip: -1.0, mouthWidth: 0.3 }),
@@ -164,6 +174,7 @@ export const TRAITS = {
   ears: {
     title: 'Ears', layer: 'born', strength: bold,
     variants: [
+      natural,
       shape('plain', 2),
       shape('small', 0.9, { earSize: -1.1 }),
       shape('jug', [0.7, 0.4], { earOut: 1.7, earSize: 0.5 }),
@@ -181,6 +192,7 @@ export const TRAITS = {
   eyeColor: {
     title: 'Eye color', layer: 'born',
     variants: [
+      natural,
       color('dark brown', 1, 0x4a2a16), color('brown', 1, 0x7a4824), color('amber', 0.3, 0xc08428),
       color('hazel', 0.5, 0x8c7a34), color('green', 0.3, 0x5e9a52), color('grey', 0.4, 0x8fa3ae),
       color('blue', 0.6, 0x4e8fd0),
@@ -195,13 +207,13 @@ export const TRAITS = {
     ],
   },
   undertone: {
-    title: 'Undertone', layer: 'born',
-    variants: [shape('rosy', 1), shape('neutral', 1), shape('golden', 1)],
+    title: 'Undertone', layer: 'born', strength: { label: 'Rosy to golden', min: 0, max: 1 },
+    variants: [shape('undertone', 1)],
+    stops: [{ name: 'rosy', at: 0 }, { name: 'neutral', at: 0.5 }, { name: 'golden', at: 1 }],
   },
   freckles: {
     title: 'Freckles', layer: 'born', strength: { ...bold, label: 'Amount' },
-    // Fair skin and red hair make them more common. See `generate`.
-    variants: [shape('none', 2), shape('freckled', 0.7)],
+    variants: [shape('none', 1), shape('freckled', 1)],
   },
   hairTexture: {
     title: 'Texture', layer: 'born',
@@ -210,6 +222,7 @@ export const TRAITS = {
   hairColor: {
     title: 'Color', layer: 'born',
     variants: [
+      natural,
       color('black', 1, 0x282322), color('dark brown', 1, 0x452e21), color('brown', 0.8, 0x6b452a),
       color('chestnut', 0.5, 0x7c3e22), color('blond', 0.5, 0xc79a55), color('ash', 0.3, 0x988468),
       color('red', 0.4, 0xa5481f),
@@ -267,95 +280,70 @@ export type TraitId = keyof typeof TRAITS;
 export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
 export const trait = (id: TraitId): Trait => TRAITS[id];
 
-/** These shape the face, and only one or two of them stand out on each person. */
+/** These shape the face. */
 export const FACE_TRAITS = ['head', 'jaw', 'cheeks', 'brow', 'eyes', 'nose', 'mouth', 'ears'] as const satisfies TraitId[];
+export type FaceTrait = (typeof FACE_TRAITS)[number];
+/** These offer what the person was born with as their first option. */
+export const NATURAL: ReadonlySet<TraitId> = new Set<TraitId>([...FACE_TRAITS, 'eyeColor', 'hairColor']);
 
 /**
- * Tendencies, not presets. Each multiplies the usual weights, so that features and
- * coloring go together often without becoming fixed types. The peoples are invented.
+ * Tendencies, not presets: how common each version of a gene is among a people. The
+ * peoples are invented.
  */
 export interface Ancestry {
   name: string;
-  /** Averages and spreads. */
-  tone: readonly [number, number];
-  frame?: readonly [number, number];
-  common: Partial<Record<TraitId, Record<string, number>>>;
+  /** Averages, from 0 to 1. */
+  tone: number;
+  undertone: number;
+  frame?: number;
+  hairDark: number;
+  eyeDark: number;
+  curl: number;
+  /** How common the gene for red hair is. The hair itself is rarer, since it takes two. */
+  red: number;
+  /** Multiplies the usual weights of the shapes. */
+  common: Partial<Record<FaceTrait, Record<string, number>>>;
 }
 
 export const ANCESTRIES: readonly Ancestry[] = [
   {
-    name: 'northern coast', tone: [0.07, 0.07],
-    common: {
-      undertone: { rosy: 4, golden: 0.3 },
-      eyeColor: { blue: 6, grey: 4, green: 2, 'dark brown': 0.1 },
-      hairColor: { blond: 5, red: 3, ash: 3, black: 0.1 },
-      hairTexture: { curly: 0.4, coily: 0 },
-      nose: { pointed: 2, flat: 0.1, broad: 0.3 },
-      eyes: { folded: 0.1, 'deep-set': 2 },
-      head: { long: 1.8 },
-    },
+    name: 'northern coast', tone: 0.06, undertone: 0.28, hairDark: 0.33, eyeDark: 0.14, curl: 0.24, red: 0.38,
+    common: { nose: { pointed: 2, flat: 0.1, broad: 0.3 }, eyes: { folded: 0.05, 'deep-set': 2 }, head: { long: 1.8 } },
   },
   {
-    name: 'inner sea', tone: [0.27, 0.1],
-    common: {
-      undertone: { golden: 2, rosy: 0.5 },
-      eyeColor: { blue: 0.4, hazel: 2, green: 2 },
-      hairColor: { blond: 0.2, red: 0.4, ash: 0.2, 'dark brown': 2, black: 1.6 },
-      hairTexture: { curly: 2.5, wavy: 1.6, coily: 0.2 },
-      nose: { aquiline: 3, hooked: 2.5, flat: 0.1, snub: 0.4 },
-      brow: { joined: 2.5, heavy: 1.5 }, eyes: { folded: 0.1 }, jaw: { cleft: 2 },
-    },
+    name: 'inner sea', tone: 0.27, undertone: 0.62, hairDark: 0.82, eyeDark: 0.62, curl: 0.46, red: 0.12,
+    common: { nose: { aquiline: 3, hooked: 2.5, flat: 0.1, snub: 0.4 }, brow: { joined: 2.5, heavy: 1.5 }, eyes: { folded: 0.05 }, jaw: { cleft: 2 } },
   },
   {
-    name: 'high steppe', tone: [0.27, 0.1],
+    name: 'high steppe', tone: 0.27, undertone: 0.7, hairDark: 0.94, eyeDark: 0.86, curl: 0.06, red: 0.05,
     common: {
-      undertone: { golden: 2.5 },
-      eyeColor: { 'dark brown': 4, blue: 0.1, green: 0.4 },
-      hairColor: { black: 6, blond: 0.04, ash: 0.04, red: 0.3 },
-      hairTexture: { straight: 5, curly: 0.1, coily: 0 },
       cheeks: { broad: 3.5, high: 2.5, hollow: 0.5 }, eyes: { folded: 14, narrow: 1.5, 'deep-set': 0.2 },
       head: { round: 2, broad: 2 }, brow: { heavy: 0.4 },
     },
   },
   {
-    name: 'river plains', tone: [0.58, 0.12],
+    name: 'river plains', tone: 0.58, undertone: 0.68, hairDark: 0.96, eyeDark: 0.86, curl: 0.36, red: 0.02,
     common: {
-      undertone: { golden: 2, rosy: 0.3 },
-      eyeColor: { 'dark brown': 4, amber: 2, blue: 0.05, grey: 0.1 },
-      hairColor: { black: 7, blond: 0, ash: 0, red: 0.05 },
-      hairTexture: { wavy: 3, coily: 0.2 },
-      eyes: { round: 2.5, almond: 2, folded: 0.4 }, brow: { arched: 2, joined: 1.6 }, mouth: { full: 1.8 },
+      eyes: { round: 2.5, almond: 2, folded: 0.2 }, brow: { arched: 2, joined: 1.6 }, mouth: { full: 1.8 },
       nose: { hooked: 1.5, bulbous: 1.5 },
     },
   },
   {
-    name: 'red savanna', tone: [0.85, 0.1],
+    name: 'red savanna', tone: 0.86, undertone: 0.5, hairDark: 0.98, eyeDark: 0.94, curl: 0.94, red: 0.02,
     common: {
-      eyeColor: { 'dark brown': 6, amber: 1.2, blue: 0.02, grey: 0.03, green: 0.05 },
-      hairColor: { black: 9, blond: 0, ash: 0, red: 0.05, chestnut: 0.2 },
-      hairTexture: { coily: 16, straight: 0.02, wavy: 0.1, curly: 1.2 },
       nose: { broad: 2.5, flat: 1.6, pointed: 0.4 }, mouth: { full: 3, thin: 0.2 }, eyes: { folded: 0.5 },
       head: { long: 1.6, narrow: 1.6 }, cheeks: { high: 2 },
     },
   },
   {
-    name: 'terrace mountains', tone: [0.46, 0.1],
+    name: 'terrace mountains', tone: 0.46, undertone: 0.5, hairDark: 0.97, eyeDark: 0.93, curl: 0.06, red: 0.01,
     common: {
-      eyeColor: { 'dark brown': 6, blue: 0.02, grey: 0.04, green: 0.1 },
-      hairColor: { black: 9, blond: 0, ash: 0, red: 0 },
-      hairTexture: { straight: 6, curly: 0.1, coily: 0 },
       nose: { hooked: 4, aquiline: 2.5, snub: 0.4 }, cheeks: { high: 3, broad: 1.6 },
       eyes: { folded: 3, almond: 2 }, head: { broad: 1.8, sloping: 1.6 }, mouth: { downturned: 1.8 },
     },
   },
   {
-    name: 'outer isles', tone: [0.6, 0.12], frame: [0.72, 0.17],
-    common: {
-      eyeColor: { 'dark brown': 4, blue: 0.1, grey: 0.1 },
-      hairColor: { black: 5, ash: 0.05, red: 0.3, blond: 0.4 },
-      hairTexture: { wavy: 3, curly: 3.5, straight: 0.4 },
-      jaw: { square: 2.5, pointed: 0.5 },
-      nose: { broad: 3 }, mouth: { full: 2, wide: 2 }, head: { broad: 1.5 },
-    },
+    name: 'outer isles', tone: 0.6, undertone: 0.5, frame: 0.74, hairDark: 0.84, eyeDark: 0.88, curl: 0.52, red: 0.06,
+    common: { jaw: { square: 2.5, pointed: 0.5 }, nose: { broad: 3 }, mouth: { full: 2, wide: 2 }, head: { broad: 1.5 } },
   },
 ];

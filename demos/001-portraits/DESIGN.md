@@ -41,19 +41,29 @@ now. The geometry and code here are new.
 
 ## How a person is made
 
-    seed + edits -> traits -> measurements and colors -> geometry -> picture
+    genome + life + edits -> measurements and colors -> geometry -> picture
 
 Traits belong to three layers:
 
-| Layer | Contains | Can be inherited later |
+| Layer | Contains | Inherited |
 |---|---|---|
 | Born | Bone structure, features, frame, coloring, freckles, hair texture | Yes |
 | Lived | Age, weight, condition of the skin, scars, a broken nose | No |
 | Worn | Hairstyle, beard | No |
 
-- **Designed shapes, not raw sliders.** A trait is a named shape, such as a
-  hooked nose, and a strength. This keeps faces describable and lets traits be
-  passed on.
+- **A genome is two strands of 200 genes,** one from each parent. Each gene has 16
+  versions, so a person can be stored in 200 bytes. Every combination is a valid person.
+- **Strong genes hold designed shapes,** such as a hooked nose. Each feature has
+  one. Two different versions mix, but some show more than others, so a shape can
+  stay mostly hidden and return in a grandchild. Red hair takes two copies.
+- **Weak genes adjust single measurements,** so no two noses are quite the same.
+- **A child gets a shuffled half of each parent.** The genes of one feature are
+  neighbors and mostly travel together. Skin and hair genes are scattered, so
+  children of dark and fair parents usually fall in between. Mutation is rare.
+- **The shuffle depends only on a seed.** Editing one gene of a parent changes only
+  the descendants who inherited it.
+- **Edits are not genes.** Each feature of a person starts as "natural". The other
+  options replace it on them, and children never inherit that.
 - **Some features are scales.** Skin tone, frame and weight have no kinds, only
   more or less. Their pictures are places along the scale, and the slider reaches
   everything between them.
@@ -62,12 +72,12 @@ Traits belong to three layers:
   Other pigments could be added for other kinds of people.
 - **Life changes what birth gave.** Any nose can be broken, and weather tans the
   skin and deepens some lines without touching the inherited tone.
-- **One or two features stand out.** The generator keeps the rest quieter. An
-  edited feature always shows at the strength you chose.
-- **Ancestry is a set of tendencies.** It makes some features and colors more
-  common and rules out few. The peoples are invented and not shown.
-- **Men and women have separate base heads** with the same landmarks, so any
-  nose or scar fits anyone.
+- **Casting looks for striking strangers,** with one to three clear features.
+  Children should never be picked this way, or the family resemblance is fake.
+- **An ancestry is how common each version of a gene is.** It rules out few
+  things. The peoples are invented and not shown.
+- **Men and women read the same genes differently,** and have separate
+  base heads. The landmarks are the same, so any nose or scar fits anyone.
 - **Four people are cast as a group.** Each is chosen from several candidates to
   differ from the others, mostly in skin tone, age, hair and outline.
 - **Marks attach to landmarks.** A scar through the left brow stays there on any
@@ -77,7 +87,10 @@ Traits belong to three layers:
 
 - [traits.ts](src/traits.ts): shapes, colors, how common they are, and ancestries.
   Start here.
-- [person.ts](src/person.ts): generating, casting and rerolling people.
+- [genetics.ts](src/genetics.ts): genomes, children and mutation. It knows nothing
+  about faces, so it could be reused.
+- [genes.ts](src/genes.ts): what each gene does, and the genomes of strangers.
+- [person.ts](src/person.ts): giving people a life, casting and rerolling them.
 - [head.ts](src/model/head.ts): landmarks, facets and what each measurement moves.
 - [hair.ts](src/model/hair.ts), [marks.ts](src/model/marks.ts): hair and beards;
   scars and age lines.
@@ -113,7 +126,8 @@ open the first faces instead of being misread.
 
 Roughly in this order, and none of it planned in detail:
 
-1. **Family resemblance,** once single faces are distinct enough.
+1. **A family as the opening view:** four grandparents, two parents and four
+   children. Then an editor for genes, whose changes pass on.
 2. **Illness,** which should change the shape of a face as well as its color.
 3. **Clothing cultures, tattoos and piercings.** Culture stays separate from
    ancestry: birth shapes the face, and culture decides what is done to it.

@@ -1,12 +1,17 @@
 /** Writes the four people, and who is open, to the address. Reads them back. */
 
 import { MALE, type Cast, type Choices } from './person';
-import { TRAIT_IDS, trait } from './traits';
+import { NATURAL, TRAIT_IDS, trait } from './traits';
 
 /** Raise this when old links would be misread. They then open the first faces instead. */
-const VERSION = '2';
-/** Each choice takes four characters: trait, variant, and two for the strength. */
+const VERSION = '3';
+/**
+ * Each choice takes four characters: trait, variant, and two for the strength. A
+ * natural feature kept from someone else has a mark for its variant, and seven more
+ * characters for their seed.
+ */
 const STEP = 10;
+const KEPT = 'z';
 
 function write(choices: Choices): string {
   return TRAIT_IDS.flatMap((id, i) => {
@@ -14,22 +19,27 @@ function write(choices: Choices): string {
     if (!choice) return [];
     // Ages are whole years. Other strengths are kept to a hundredth.
     const amount = Math.round(id === 'age' ? choice.s : choice.s * STEP * 10);
-    return [i.toString(36) + choice.v.toString(36) + amount.toString(36).padStart(2, '0')];
+    const from = choice.from === undefined ? '' : choice.from.toString(36).padStart(7, '0');
+    return [i.toString(36) + (from ? KEPT : choice.v.toString(36)) + amount.toString(36).padStart(2, '0') + from];
   }).join('');
 }
 
 function read(text: string): Choices | null {
-  if (text.length % 4 !== 0 || !/^[0-9a-z]*$/.test(text)) return null;
+  if (!/^[0-9a-z]*$/.test(text)) return null;
   const choices: Choices = {};
-  for (let i = 0; i < text.length; i += 4) {
+  for (let i = 0; i < text.length; ) {
+    const from = text[i + 1] === KEPT ? parseInt(text.slice(i + 4, i + 11), 36) >>> 0 : undefined;
+    const end = i + (from === undefined ? 4 : 11);
+    if (end > text.length) return null;
     const id = TRAIT_IDS[parseInt(text[i], 36)];
-    if (!id) return null;
-    const v = parseInt(text[i + 1], 36);
+    if (!id || (from !== undefined && !NATURAL.has(id))) return null;
+    const v = from === undefined ? parseInt(text[i + 1], 36) : 0;
     if (v >= trait(id).variants.length) return null;
     const amount = parseInt(text.slice(i + 2, i + 4), 36);
     const { min, max } = trait(id).strength ?? { min: 0, max: 2 };
     const s = id === 'age' ? amount : amount / (STEP * 10);
-    choices[id] = { v, s: Math.min(max, Math.max(min, s)) };
+    choices[id] = { v, s: Math.min(max, Math.max(min, s)), ...(from === undefined ? {} : { from }) };
+    i = end;
   }
   return choices;
 }

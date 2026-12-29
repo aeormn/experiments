@@ -53,7 +53,7 @@ function skinOf(melanin: number, undertone: number): Rgb {
 }
 
 /** The skin at a place on the scale, before life changes it. */
-export const skinTone = (tone: number, undertone: number): Rgb => skinOf(melaninAt(tone), undertone - 1);
+export const skinTone = (tone: number, undertone: number): Rgb => skinOf(melaninAt(tone), undertone * 2 - 1);
 
 const CLOTHS: readonly (readonly [Rgb, Rgb])[] = [
   [[0.45, 0.41, 0.35], [0.63, 0.58, 0.49]],
@@ -76,10 +76,10 @@ const EXPRESSIONS: Record<Person['expression'], Measures> = {
 };
 
 export function faceOf(person: Person): Face {
-  const { traits, seed, male } = person;
+  const { traits, born, seed, male } = person;
   const quirk = (i: number) => noise(seed, i);
   const name = (id: TraitId) => trait(id).variants[traits[id].v].name;
-  const color = (id: TraitId) => trait(id).variants[traits[id].v].color!;
+  const color = (id: 'eyeColor' | 'hairColor') => (traits[id].v === 0 ? born[id] : trait(id).variants[traits[id].v].color!);
 
   const measures: Measures = {};
   const apply = (shape: Measures, strength: number) => {
@@ -87,7 +87,8 @@ export function faceOf(person: Person): Face {
       measures[key] = (measures[key] ?? 0) + value * strength;
     }
   };
-  for (const id of [...FACE_TRAITS, 'brokenNose'] as const) apply(trait(id).variants[traits[id].v].shape, traits[id].s);
+  for (const id of FACE_TRAITS) apply(traits[id].v === 0 ? born.shapes[id] : trait(id).variants[traits[id].v].shape, traits[id].s);
+  apply(trait('brokenNose').variants[traits.brokenNose.v].shape, traits.brokenNose.s);
   for (const id of ['frame', 'weight'] as const) {
     const [low, high] = trait(id).ends!;
     const along = traits[id].s * 2 - 1;
@@ -110,7 +111,7 @@ export function faceOf(person: Person): Face {
   const weathered = condition === 'weathered' ? amount : 0;
   // Years outdoors tan the skin, which shows most when it is fair.
   const melanin = melaninAt(traits.skinTone.s) + 0.075 * weathered;
-  let skin = skinOf(melanin, traits.undertone.v - 1);
+  let skin = skinOf(melanin, traits.undertone.s * 2 - 1);
   if (condition === 'sallow') {
     const grey = (skin[0] + skin[1] + skin[2]) / 3;
     skin = blend(skin, [grey * 1.08, grey * 1.03, grey * 0.78], 0.32 * amount);
@@ -118,7 +119,7 @@ export function faceOf(person: Person): Face {
   const lips = tone(blend(skin, [0.62, 0.2, 0.18], (male ? 0.24 : 0.38) * (1 - 0.45 * old)), 0.93);
 
   // Hair turns grey from the late thirties, sooner for some.
-  const start = 44 + 12 * quirk(30);
+  const start = 44 + 12 * born.greying;
   const grey = smooth(start, start + 30, years);
   const base = color('hairColor');
   const white: Rgb = [0.74, 0.72, 0.69];
@@ -135,7 +136,7 @@ export function faceOf(person: Person): Face {
     texture: traits.hairTexture.v,
     hair: name('hair'),
     beard: male ? name('beard') : 'none',
-    receding: clamp((male ? 0.9 : 0.25) * smooth(28, 72, years) * (0.62 + 0.6 * quirk(32))),
+    receding: clamp((male ? 0.9 : 0.25) * smooth(28, 72, years) * (0.62 + 0.6 * born.balding)),
     scar: { kind: name('scar'), severity: traits.scar.s },
     // Cheeks sink only so far before the jaw folds in on itself, and full cheeks
     // leave less room for fat before they come to a point.

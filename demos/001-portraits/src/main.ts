@@ -4,9 +4,9 @@ import './style.css';
 import { decode, encode } from './link';
 import { skinTone } from './model/face';
 import type { Part } from './model/mesh';
-import { castFour, MALE, personOf, recast, reroll, type Cast, type Choice, type Person } from './person';
+import { castFour, likeness, MALE, personOf, recast, reroll, type Cast, type Choice, type Person } from './person';
 import { DEFAULT_YAW, PORTRAIT, Studio, type Sitter, type View } from './render';
-import { FACE_TRAITS, trait, type TraitId } from './traits';
+import { FACE_TRAITS, NATURAL, trait, type TraitId } from './traits';
 
 const view = (center: View['center'], reach: number, yaw = DEFAULT_YAW): View => ({ center, reach, yaw });
 const HEADSHOT = view([0, 0, 0], 1.5);
@@ -322,12 +322,14 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   function renderOptions(): void {
     const { variants, strength, stops } = trait(chosen);
     const now = person.traits[chosen];
+    // Their own feature, or the one a lock kept for them.
+    const own = (): Choice => ({ v: 0, s: 1, from: cast[current].kept[chosen]?.from });
     // A scale offers places along it. Other features offer their kinds.
     const nearest = stops?.reduce((best, stop, i) => (Math.abs(stop.at - now.s) < Math.abs(stops[best].at - now.s) ? i : best), 0);
     const choices: { name: string; choice: Choice; on: boolean }[] = stops
       ? stops.map(({ name, at }, i) => ({ name, choice: { v: 0, s: at }, on: i === nearest }))
       : variants.length > 1
-        ? variants.map(({ name }, v) => ({ name, choice: { v, s: v === now.v || !strength ? now.s : Math.max(CLEAR, now.s) }, on: v === now.v }))
+        ? variants.map(({ name }, v) => ({ name, choice: v === now.v ? now : v === 0 && NATURAL.has(chosen) ? own() : { v, s: strength ? Math.max(CLEAR, now.s) : now.s }, on: v === now.v }))
         : [];
     const box = $('options');
     const key = `${current} ${chosen}`;
@@ -364,7 +366,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     const { variants, strength } = trait(chosen);
     const now = person.traits[chosen];
     // A strength means nothing for a plain feature or a missing scar.
-    const plain = SHAPES.has(chosen) ? Object.keys(variants[now.v].shape).length === 0 : OPTIONAL.has(chosen) && now.v === 0;
+    const plain = SHAPES.has(chosen) && now.v > 0 ? Object.keys(variants[now.v].shape).length === 0 : OPTIONAL.has(chosen) && now.v === 0;
     $('slider').classList.toggle('off', !strength || plain);
     if (!strength) return;
     const input = $('slider').querySelector('input')!;
@@ -373,7 +375,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     // The track of the skin tone shows the tones themselves.
     input.classList.toggle('tones', chosen === 'skinTone');
     if (chosen === 'skinTone') {
-      const colors = Array.from({ length: 13 }, (_, i) => `rgb(${skinTone(i / 12, person.traits.undertone.v).map((c) => Math.round(c * 255)).join(' ')})`);
+      const colors = Array.from({ length: 13 }, (_, i) => `rgb(${skinTone(i / 12, person.traits.undertone.s).map((c) => Math.round(c * 255)).join(' ')})`);
       input.style.setProperty('--tones', `linear-gradient(to right, ${colors.join(', ')})`);
     }
     $('slider').querySelector('span')!.textContent = strength.label;
@@ -387,7 +389,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   const slider = $('slider').querySelector('input')!;
   slider.oninput = () => {
     before ??= state();
-    cast = withEdit(chosen, { v: person.traits[chosen].v, s: Number(slider.value) });
+    cast = withEdit(chosen, { ...person.traits[chosen], s: Number(slider.value) });
     refresh();
     readSlider();
   };
@@ -478,10 +480,11 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
 function describe(person: Person): string {
   const { traits, male } = person;
   const name = (id: TraitId) => trait(id).variants[traits[id].v].name;
-  const bold = FACE_TRAITS.filter((id) => traits[id].s >= 0.99 && Object.keys(trait(id).variants[traits[id].v].shape).length)
-    .sort((a, b) => traits[b].s - traits[a].s)
+  const bold = FACE_TRAITS.map((id) => ({ id, ...likeness(person, id) }))
+    .filter(({ strength }) => strength >= 0.9)
+    .sort((a, b) => b.strength - a.strength)
     .slice(0, 3)
-    .map((id) => `${id === 'nose' && traits.brokenNose.v ? 'broken ' : ''}${name(id)} ${id}`);
+    .map(({ id, name }) => `${id === 'nose' && traits.brokenNose.v ? 'broken ' : ''}${name} ${id}`);
   if (traits.brokenNose.v && !bold.some((text) => text.startsWith('broken'))) bold.push('a broken nose');
   if (traits.scar.v) bold.push(`a scar ${name('scar')}`);
   return [`${male ? 'Man' : 'Woman'}, ${Math.round(traits.age.s)}`, ...bold].join(', ');
