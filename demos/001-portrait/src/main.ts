@@ -10,7 +10,7 @@ import type { Part } from '../../../components/portraits/model/mesh';
 import { describe, personOf, relive, rerollLife, revealing, type Character, type Choice, type Person } from '../../../components/portraits/person';
 import { DEFAULT_YAW, PORTRAIT, Studio, type Sitter, type View } from '../../../components/portraits/render';
 import { readCharacter, writeCharacter } from '../../../components/portraits/text';
-import { designs, isInherited, isShape, scale, trait, type GeneTrait, type LifeTrait } from '../../../components/portraits/traits';
+import { designs, isInherited, isShape, scale, shapeName, trait, type GeneTrait, type LifeTrait } from '../../../components/portraits/traits';
 
 const view = (center: View['center'], reach: number, yaw = DEFAULT_YAW): View => ({ center, reach, yaw });
 const HEADSHOT = view([0, 0, 0], 1.5);
@@ -92,8 +92,9 @@ const topicOf = (part: Part): Topic => TOPICS.get(WORN[part] ?? (part as Changea
 /** What a person of this sex can have. Women carry genes for a beard, but don't show them. */
 const available = (id: Changeable, male: boolean) => male || (id !== 'trim' && id !== 'beardGrowth');
 
-/** The person a first visit opens on. */
-const OPENING = 54;
+/** The person a first visit opens on, as a link holds them. */
+const OPENING =
+  '1.CPVkxlRt8uzwlC8y2MohA90hGQz81UgwyKx7YjhDREjRJS_qYpUoDtSp0_CcQmDlPJolQfmZRO12iCtf9wSwajAUluYyD215SZH9HBJIKpWxLcp8TGRUdQLA789EM1p66UM1EkalErrnPrYnc0vuVQxNLVA-liUvircJSjzW8oUhKk1dj8c5rNrfAHUKWcy1Uy8iQz5NwujNbsc5gUgtbwnXmfMqVGx_ChvSRz450KFObhZGp1YrhsEm0NJDmJ6y4Emg7kdLJaQ.f30bahyup01200p02402y13752f02o02m';
 /** Their first option is to have none, so a strength means nothing there. */
 const OPTIONAL: ReadonlySet<LifeTrait> = new Set(['condition', 'scar', 'brokenNose']);
 
@@ -113,7 +114,7 @@ const tidy = (character: Character): Character => readCharacter(writeCharacter(c
 
 function start(studio: Studio, canvas: HTMLCanvasElement): void {
   const first = readCharacter(address());
-  let person: Person = personOf(first ?? tidy(randomPerson(OPENING)));
+  let person: Person = personOf(first ?? readCharacter(OPENING)!);
   /** The person as last randomized or opened, to go back to. */
   let origin = writeCharacter(person);
   let chosen: Changeable = 'nose';
@@ -319,8 +320,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
       };
       if (isShape(id)) {
         const { version, clear } = mainShape(person.genome, id);
-        // Versions without a design look like the plain one.
-        const main = designs(id)[version]?.name ?? designs(id).find(({ shape }) => !Object.keys(shape).length)?.name;
+        const main = shapeName(id, version);
         return designs(id).map(({ name }, v) => option(name, setShape(id, v), clear && name === main));
       }
       const nearest = nearestLook(person.genome, id);

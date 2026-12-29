@@ -127,6 +127,9 @@ export const SHAPES = {
 export type FaceTrait = keyof typeof SHAPES;
 export const FACE_TRAITS = Object.keys(SHAPES) as FaceTrait[];
 export const designs = (id: FaceTrait): readonly Design[] => SHAPES[id];
+/** What a version of a shape gene is called. Versions without a design of their own are plain. */
+export const shapeName = (id: FaceTrait, version: number): string =>
+  (designs(id)[version] ?? designs(id).find(({ shape }) => !Object.keys(shape).length))?.name ?? 'plain';
 
 /** Inherited amounts, from 0 to 1. Several genes add up to each. */
 export type Amount =
@@ -248,7 +251,7 @@ const severity = { label: 'Severity', min: 0.3, max: 1.3 };
 
 /** The order is part of shared links. After changing it, raise the version in the links of the demos. */
 export const LIFE = {
-  age: { strength: { label: 'Years', min: 18, max: 85 }, variants: [kind('years', 1)] },
+  age: { strength: { label: 'Years', min: 18, max: 85 }, variants: [kind('years', 1)], stops: [20, 40, 60, 80].map((at) => ({ name: String(at), at })) },
   weight: {
     strength: { label: 'Gaunt to heavy', min: 0, max: 1 },
     variants: [kind('weight', 1)],

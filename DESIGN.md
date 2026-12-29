@@ -11,7 +11,7 @@ Give an idea its own entry when it changes what the visitor is there to do.
 
 - **Portrait** is a character editor. It can grow into attire,
   aging, and saved pictures.
-- **Family** follows genes through a family. It draws people with the
+- **Family** follows single copies of genes through a family. It draws people with the
   same builder, but the visitor is there to experiment and not to make someone.
   A dynasty simulator belongs elsewhere.
 - **Procedural Landscapes** lets visitors walk one region and tune its
@@ -24,6 +24,10 @@ Publish a satisfying version when it's ready. Extend it over time without
 renumbering it or changing its address.
 
 ## Visitor experience
+
+**Every demo is one screen.** The subject and its controls are visible together, without
+scrolling the page or switching views, so that a change and its effect are seen at once.
+A row of options may slide sideways, and controls may lie over a scene.
 
 Keep the gallery quiet and neutral. Lead with large, representative thumbnails,
 consistent typography, and one factual sentence per entry. Show the number,

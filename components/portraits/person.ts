@@ -1,10 +1,11 @@
 /** Who a person is: their genes and their life. Also how to describe and compare people. */
 
 import { grow, type Body } from './body';
+import { PLACES } from './genes';
 import type { Genome } from './genetics';
 import { clamp } from './model/vec';
 import { Rng } from './rng';
-import { designs, FACE_TRAITS, LIFE_TRAITS, trait, type FaceTrait, type GeneTrait, type LifeTrait, type Measure, type Measures } from './traits';
+import { designs, FACE_TRAITS, LIFE_TRAITS, shapeName, trait, type FaceTrait, type GeneTrait, type LifeTrait, type Measure, type Measures } from './traits';
 
 /** One thing in a life: which kind, and how strongly it shows. */
 export interface Choice {
@@ -112,6 +113,14 @@ export function striking(person: Person): number {
   return [0, 0.7, 1, 0.8, 0.2][Math.min(4, clear)];
 }
 
+/** Names a feature by the copies behind it. A mix of two can look most like a third, whose name would only confuse. */
+function wordsFor({ genome }: Person, id: FaceTrait, nearest: string): string {
+  const [a, b] = [genome.mother, genome.father].map((strand) => shapeName(id, strand[PLACES.shape[id]]));
+  if (nearest === a || nearest === b) return `${nearest} ${id}`;
+  if (a === b || b === 'plain') return `${a} ${id}`;
+  return a === 'plain' ? `${b} ${id}` : `${id} between ${a} and ${b}`;
+}
+
 /** A short description, led by what stands out. */
 export function describe(person: Person, role: string): string {
   const { life } = person;
@@ -119,7 +128,7 @@ export function describe(person: Person, role: string): string {
     .filter(({ strength }) => strength >= 0.9)
     .sort((a, b) => b.strength - a.strength)
     .slice(0, 3)
-    .map(({ id, name }) => `${id === 'nose' && life.brokenNose.v ? 'broken ' : ''}${name} ${id}`);
+    .map(({ id, name }) => `${id === 'nose' && life.brokenNose.v ? 'broken ' : ''}${wordsFor(person, id, name)}`);
   if (life.brokenNose.v && !bold.some((text) => text.startsWith('broken'))) bold.push('a broken nose');
   if (life.scar.v) bold.push(`a scar ${variantOf(life, 'scar').name}`);
   return [`${role}, ${Math.round(life.age.s)}`, ...bold].join(', ');

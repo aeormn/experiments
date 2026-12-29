@@ -36,6 +36,7 @@ The family it once opened on is now [an experiment of its own](../002-family/DES
 - **Nothing is called "natural".** A generated nose is a mix, so the closest shape is
   marked only when it is clear. Later, each feature can
   return to the face you started with.
+- **Age is pictured** at 20, 40, 60 and 80, and the slider reaches the years between.
 - **Genes that don't show yet,** such as hair loss at 20, are pictured at an age when
   they do.
 

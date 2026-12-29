@@ -12,10 +12,12 @@ export type Changeable = TraitId | 'sex';
 export function randomPerson(seed: number, before?: Person, locked: Iterable<Changeable> = []): Person {
   const rng = new Rng(seed);
   const keep = [...locked];
+  // Chosen first, because the scores below would favor one sex over the other.
+  const chance = rng.next() < 0.5;
+  const male = before && keep.includes('sex') ? before.life.male : chance;
   let best: { person: Person; score: number } | null = null;
   for (let i = 0; i < 8; i++) {
     let genome = founder(rng, ANCESTRIES[Math.floor(rng.next() * ANCESTRIES.length)]);
-    const male = before && keep.includes('sex') ? before.life.male : rng.next() < 0.5;
     const life = randomLife(male, rng.seed(), [20, 72]);
     for (const id of before ? keep : []) {
       if (id === 'sex') continue;

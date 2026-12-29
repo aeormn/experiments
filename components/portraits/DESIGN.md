@@ -72,7 +72,7 @@ Realism wins over convenience, but not to an extreme.
 - **Weak genes adjust single measurements,** so no two noses are quite the same.
 - **A child gets a shuffled half of each parent.** The genes of one feature are
   neighbors and mostly travel together. Skin and hair genes are scattered, so
-  children of dark and fair parents usually fall in between. Mutation is rare.
+  children of dark and fair parents usually fall in between. Mutation *(later)*.
 - **The shuffle depends only on a seed.** Editing one gene of a parent changes only
   the descendants who inherited it.
 - **Red hair takes two copies.** One copy gives a reddish beard under brown
@@ -169,7 +169,7 @@ saves to protect could only add them at the end.
 ## Working on it
 
 - [traits.ts](traits.ts): shapes, scales, what life can do, and ancestries. Start here.
-- [genetics.ts](genetics.ts): genomes, children and mutation. It knows nothing about
+- [genetics.ts](genetics.ts): genomes, and what a parent passes on. It knows nothing about
   faces.
 - [genes.ts](genes.ts): what each gene does, and the genomes of strangers.
 - [body.ts](body.ts): how genes show in a man or a woman of some age.
@@ -192,6 +192,8 @@ pictures are read from memory.
 
 ## Decided against
 
+- **Describing a mix by the shape it happens to resemble.** A broad and a pointed nose can
+  look most like a snub one, but the name only confuses. The two copies are named instead.
 - **Laying edits over the genes.** Children didn't inherit what you saw, and every
   feature needed a confusing "natural" option.
 - **Quietly changing other genes** so that an edit has no side effects. The editor

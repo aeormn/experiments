@@ -1,20 +1,20 @@
-/** The page: a family, and the genes of one person in it. */
+/** The page: a family, and the copies that one person in it carries or inherits. */
 
 import './style.css';
-import { castFamily, peopleOf, PLACES, recast, withGenes, type Family, type Relative, type Slot } from './family';
-import { blocksOf, drawMap, levelOf, ORIGINS, readBlock, shapeName, SIDES, stripes, traitAt, versionsAt, type Side } from './gene-view';
+import { carriers, COLORS, nameOf, paint, shareOf, sourcesOf } from './copies';
+import { castFamily, isOriginal, mostOf, original, peopleOf, PLACES, recast, SIDES, withLook, withPassed, withShape, type Family, type Relative, type Side } from './family';
 import { decode, encode } from './link';
-import { isRed, motherShows } from '../../../components/portraits/genes';
-import { GENES, VERSIONS, writeGenome } from '../../../components/portraits/genetics';
+import { redsOf } from '../../../components/portraits/genes';
+import { VERSIONS, writeGenome } from '../../../components/portraits/genetics';
 import type { Part } from '../../../components/portraits/model/mesh';
 import { describe, relive, revealing, type Person } from '../../../components/portraits/person';
-import { DEFAULT_YAW, PORTRAIT, Studio, type Sitter, type View } from '../../../components/portraits/render';
-import { isShape, type GeneTrait } from '../../../components/portraits/traits';
+import { DEFAULT_YAW, PORTRAIT, Studio, type View } from '../../../components/portraits/render';
+import { GENE_TRAITS, isShape, scale, shapeName, type GeneTrait } from '../../../components/portraits/traits';
 
 const view = (center: View['center'], reach: number, yaw = DEFAULT_YAW): View => ({ center, reach, yaw });
 const HEADSHOT = view([0, 0, 0], 1.5);
-/** In the family, with room for tall hair. */
-const RELATIVE = view([0, 0.1, 0], 1.6);
+/** In the family, with room for tall hair above and names below. */
+const RELATIVE = view([0, 0.02, 0], 1.6);
 const WHOLE: View = { ...PORTRAIT, yaw: DEFAULT_YAW };
 
 /** What can be changed: its name on the tab and in a sentence, and how its options are framed. */
@@ -72,11 +72,6 @@ const groupOf = (id: GeneTrait) => GROUPS.find(({ topics }) => topics.some((t) =
 /** The feature that a part of the picture belongs to. Scars and lines of age have no genes. */
 const FEATURE: Partial<Record<Part, GeneTrait>> = { skin: 'freckles', build: 'frame', hair: 'hairColor', beard: 'beardGrowth' };
 const topicOf = (part: Part): Topic | undefined => TOPICS.get(FEATURE[part] ?? (part as GeneTrait));
-/** The part of the face that shows a feature. */
-const PLACE: Partial<Record<GeneTrait, Part>> = {
-  frame: 'build', eyeColor: 'eyes', hairColor: 'hair', hairTexture: 'hair', hairline: 'hair', hairLoss: 'hair', greying: 'hair', beardGrowth: 'beard', freckles: 'skin',
-};
-const partOf = (id: GeneTrait): Part | null => PLACE[id] ?? (isShape(id) ? id : null);
 
 /** The family a first visit opens on. */
 const OPENING = 12;
@@ -84,7 +79,7 @@ const OPENING = 12;
 const SAME_AGE = 30;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const element = <K extends 'button' | 'canvas' | 'p' | 'span'>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Node[]) => {
+const element = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Node[]) => {
   const node = document.createElement(tag);
   Object.assign(node, props);
   node.append(...children);
@@ -93,185 +88,111 @@ const element = <K extends 'button' | 'canvas' | 'p' | 'span'>(tag: K, props: Pa
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const density = () => Math.min(2, window.devicePixelRatio || 1);
 
-function start(studio: Studio, canvas: HTMLCanvasElement): void {
+function start(studio: Studio): void {
   const first = decode(location.hash);
-  let family: Family = first?.family ?? decode(encode(castFamily(OPENING)))!.family;
+  let family: Family = first?.family ?? castFamily(OPENING);
   let people = peopleOf(family);
-  /** The person on the stage, and whether the family covers them. */
-  let current = first?.open ?? 0;
-  let everyone = !first || first.open === null;
-  /** Shows the family at one age, so that wrinkles and grey hair don't hide what they share. */
-  let sameAge = false;
+  /** The person that the panel is about. */
+  let current = first?.chosen ?? 0;
   let chosen: GeneTrait = 'nose';
-  /** Which genes the panel changes: a block of the chosen feature, and whose copy. */
-  let picked = 0;
+  /** Which copy of a grandparent the panel changes. */
   let side: Side = 'mother';
-  let both = false;
-  /** Earlier states, with who was open, so that undo shows what it changes. */
+  /** Shows everyone at one age, so that wrinkles and grey hair don't hide what they share. */
+  let sameAge = false;
+  /** Earlier states, with who was chosen, so that undo shows what it changes. */
   const history: string[] = [];
-  const yaws = PLACES.map(() => DEFAULT_YAW);
 
-  const open = () => (everyone ? null : current);
-  const state = () => encode(family, open());
+  const state = () => encode(family, current);
   const save = () => window.history.replaceState(null, '', `#${state()}`);
+  const shown = (who: Relative): Person => (sameAge ? relive(who, { age: { v: 0, s: SAME_AGE } }) : who);
+  const parentsOf = (index: number) => PLACES[index].parents;
 
-  // Drawing happens once per frame, and only for what changed.
+  // Pictures are drawn a few per frame, so that sliders stay smooth.
 
-  let person: Relative;
-  let sitter: Sitter | null = null;
-  let built = '';
-  let hovered: Part | null = null;
-  let stale = true;
   let frame = 0;
-  /** Small pictures waiting to be drawn, a few per frame so that sliders stay smooth. */
   let waiting: { canvas: HTMLCanvasElement; person: Person; view: View }[] = [];
   /** A picture that is drawn again before its turn only needs the newest version. */
-  const queue = (picture: HTMLCanvasElement, who: Person, view: View) => {
-    waiting = waiting.filter((next) => next.canvas !== picture);
-    waiting.push({ canvas: picture, person: who, view });
-  };
-
-  const stageView = (): View => ({ ...PORTRAIT, yaw: yaws[current] });
-  const invalidate = () => (frame ||= requestAnimationFrame(draw));
-  const redraw = () => {
-    stale = true;
-    invalidate();
-  };
-
+  function queue(canvas: HTMLCanvasElement, person: Person, view: View): void {
+    waiting = waiting.filter((next) => next.canvas !== canvas && next.canvas.isConnected);
+    waiting.push({ canvas, person, view });
+    frame ||= requestAnimationFrame(draw);
+  }
   function draw(): void {
     frame = 0;
-    if (stale && !everyone && sitter) {
-      stale = false;
-      studio.show(sitter, stageView(), Math.round(canvas.clientWidth * density()), Math.round(canvas.clientHeight * density()), hovered);
-    }
     const until = performance.now() + 14;
     while (waiting.length && performance.now() < until) {
       const next = waiting.shift()!;
-      const small = studio.sitter(next.person);
-      studio.picture(small, next.view, next.canvas);
-      small.dispose();
+      const sitter = studio.sitter(next.person);
+      studio.picture(sitter, next.view, next.canvas);
+      sitter.dispose();
     }
-    if (waiting.length) invalidate();
+    if (waiting.length) frame = requestAnimationFrame(draw);
   }
+  /** Everything a picture depends on, including genes that come from someone else. */
+  const portraitKey = (who: Person) => `${writeGenome(who.genome)} ${JSON.stringify(who.life)}`;
 
-  // The stage
-
-  const hint = $('hint');
-  function hover(part: Part | null, name = ''): void {
-    if (name) {
-      hint.textContent = name;
-      hint.classList.add('on');
-    }
-    if (part === hovered && (name || !hint.classList.contains('on'))) return;
-    hovered = part;
-    if (part && !name) hint.textContent = part === 'hair' ? 'Hair' : topicOf(part)!.tab;
-    hint.classList.toggle('on', part !== null || name !== '');
-    redraw();
-  }
-  function turn(yaw: number): void {
-    yaws[current] = Math.min(1.9, Math.max(-1.9, yaw));
-    redraw();
-  }
-  function partAt(event: MouseEvent): Part | null {
-    const box = canvas.getBoundingClientRect();
-    const [x, y] = [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
-    const part = sitter && studio.pick(sitter, stageView(), box.width / box.height, x * 2 - 1, 1 - y * 2);
-    return part && topicOf(part) ? part : null;
-  }
-
-  let drag: { id: number; x: number; yaw: number } | null = null;
-  let dragged = false;
-  canvas.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || !event.isPrimary) return;
-    drag = { id: event.pointerId, x: event.clientX, yaw: yaws[current] };
-    dragged = false;
-    canvas.setPointerCapture(event.pointerId);
-  });
-  canvas.addEventListener('pointermove', (event) => {
-    if (drag?.id === event.pointerId) {
-      const distance = event.clientX - drag.x;
-      if (Math.abs(distance) > 6) dragged = true;
-      if (!dragged) return;
-      hover(null);
-      turn(drag.yaw + (distance / Math.min(canvas.clientWidth, 700)) * 2.6);
-    } else if (event.pointerType === 'mouse') {
-      hover(partAt(event));
-    }
-  });
-  const release = () => (drag = null);
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('pointerleave', () => hover(null));
-  canvas.addEventListener('dblclick', () => turn(DEFAULT_YAW));
-  canvas.addEventListener('click', (event) => {
-    const part = dragged ? null : partAt(event);
-    if (part) choose(topicOf(part)!.id);
-  });
-  canvas.addEventListener('keydown', (event) => {
-    const step = { ArrowLeft: -0.15, ArrowRight: 0.15 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    turn(yaws[current] + step);
-  });
-  canvas.addEventListener('webglcontextrestored', () => {
-    redraw();
-    renderOptions();
-  });
-
-  // Everyone
+  // The family
 
   const wall = PLACES.map((_, index) => {
     const picture = element('canvas');
-    const button = element('button', { type: 'button', onclick: () => show(index) }, picture);
+    const copies = SIDES.map(() => element('span', {}, element('i'), element('b')));
+    const button = element('button', { type: 'button' }, picture, element('div', { className: 'copies' }, ...copies));
+    button.onclick = (event) => {
+      if (index !== current) return select(index);
+      // On the person already chosen, a click on the face chooses a feature. Keys have no place on it.
+      const part = event.detail ? partAt(index, picture, event) : null;
+      const topic = part && topicOf(part);
+      if (topic) choose(topic.id);
+    };
     $('wall').append(button);
-    return { picture, button, drawn: '' };
+    return { picture, button, copies, drawn: '' };
   });
-  /** Everything a picture depends on, including genes that come from someone else. */
-  const portraitKey = (who: Person) => `${writeGenome(who.genome)} ${JSON.stringify(who.life)}`;
+  function partAt(index: number, picture: HTMLCanvasElement, event: MouseEvent): Part | null {
+    const box = picture.getBoundingClientRect();
+    const [x, y] = [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
+    const sitter = studio.sitter(shown(people[index]));
+    const part = studio.pick(sitter, RELATIVE, box.width / box.height, x * 2 - 1, 1 - y * 2);
+    sitter.dispose();
+    return part;
+  }
+
+  /** The copies that light up: the chosen one of a grandparent, or both that a descendant got. */
+  function followed(): Set<number> {
+    const sides = parentsOf(current) ? SIDES : [side];
+    return new Set(sides.flatMap((s) => sourcesOf(people[current], s, chosen)));
+  }
+
   function renderWall(): void {
-    $('same').setAttribute('aria-pressed', String(sameAge));
+    const sources = followed();
     wall.forEach((place, index) => {
-      const { picture, button } = place;
-      const real = people[index];
-      const who = sameAge ? relive(real, { age: { v: 0, s: SAME_AGE } }) : real;
-      const [width, height] = [Math.round(button.clientWidth * density()), Math.round(button.clientHeight * density())];
+      const { picture, button, copies } = place;
+      const person = people[index];
+      const names = SIDES.map((s) => nameOf(person, s, chosen));
+      copies.forEach((copy, i) => {
+        const from = sourcesOf(person, SIDES[i], chosen);
+        copy.style.setProperty('--paint', paint(from));
+        copy.classList.toggle('followed', from.some((source) => sources.has(source)));
+        copy.querySelector('b')!.textContent = names[i];
+      });
+      button.setAttribute('aria-pressed', String(index === current));
+      button.setAttribute('aria-label', `${describe(person, PLACES[index].role)}. Carries ${TOPICS.get(chosen)!.noun}: ${names.join(' and ')}.`);
+
+      const who = shown(person);
+      const [width, height] = [Math.round(picture.clientWidth * density()), Math.round(picture.clientHeight * density())];
       const key = `${width} ${height} ${portraitKey(who)}`;
       if (key === place.drawn || !width || !height) return;
       place.drawn = key;
-      button.setAttribute('aria-label', `Change ${describe(real, PLACES[index].role)}`);
       if (picture.width !== width || picture.height !== height) [picture.width, picture.height] = [width, height];
       queue(picture, who, RELATIVE);
     });
-    invalidate();
+    $('same').setAttribute('aria-pressed', String(sameAge));
   }
-
-  // The family in small, which shows whom a change reaches
-
-  const kin = PLACES.map(({ role, parents }, index) => {
-    const picture = element('canvas');
-    const button = element('button', { type: 'button', title: role, onclick: () => show(index) }, picture);
-    if (!parents) button.style.setProperty('--origin', ORIGINS[index]);
-    $('kin').append(button);
-    return { picture, button, drawn: '', key: '' };
-  });
-  /** Marks everyone who looks different since `earlier`. */
-  function renderKin(): void {
-    kin.forEach((place, index) => {
-      const { picture, button } = place;
-      const size = Math.round(button.clientWidth * density());
-      const key = `${size} ${portraitKey(people[index])}`;
-      button.setAttribute('aria-pressed', String(index === current));
-      if (key === place.drawn || !size) return;
-      place.drawn = key;
-      if (picture.width !== size) picture.width = picture.height = size;
-      queue(picture, people[index], RELATIVE);
-    });
-    invalidate();
-  }
+  /** Marks everyone who changed, unless the whole family is new. */
   function flash(earlier: readonly string[]): void {
-    kin.forEach(({ button }, index) => {
-      if (earlier[index] === portraitKey(people[index])) return;
+    const changed = people.map((person, index) => earlier[index] !== portraitKey(person));
+    wall.forEach(({ button }, index) => {
       button.classList.remove('changed');
+      if (!changed[index] || !changed.includes(false)) return;
       void button.offsetWidth;
       button.classList.add('changed');
     });
@@ -279,64 +200,29 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
 
   // Changes
 
-  /** Rebuilds the person on the stage if they changed. */
-  function refresh(): void {
-    const key = `${current} ${portraitKey(people[current])}`;
-    if (key !== built) {
-      built = key;
-      person = people[current];
-      sitter?.dispose();
-      sitter = studio.sitter(person);
-      stale = true;
-    }
-    const words = describe(person, PLACES[current].role);
-    $('who').textContent = words;
-    canvas.setAttribute('aria-label', `${words}. Arrow keys turn the head.`);
-    document.querySelectorAll<HTMLButtonElement>('.undo').forEach((button) => (button.disabled = history.length === 0));
-    $<HTMLButtonElement>('reset').disabled = Object.keys(family[current].genes).length === 0;
-    if (!everyone) renderKin();
-    invalidate();
-  }
-
   function render(): void {
-    document.body.dataset.view = everyone ? 'people' : 'person';
-    refresh();
-    if (everyone) renderWall();
-    else renderPanel();
+    renderWall();
+    renderPanel();
   }
-
-  /** Every change passes through here. The link is the state, so both always agree. */
+  /** Every change passes through here, and can be undone. */
   function commit(next: Family, before = state()): void {
     const earlier = (before === state() ? people : peopleOf(decode(before)!.family)).map(portraitKey);
-    family = decode(encode(next))!.family;
+    family = next;
     people = peopleOf(family);
     if (state() !== before) history.push(before);
     if (history.length > 200) history.shift();
     save();
     render();
-    if (!everyone) flash(earlier);
+    flash(earlier);
   }
-  const replace = (slot: Slot) => family.map((old, i) => (i === current ? slot : old));
-
-  /** Opens one person, or everyone. */
-  function show(index: number | null): void {
-    everyone = index === null;
-    if (index !== null) current = index;
-    hovered = null;
-    hint.classList.remove('on');
-    stale = true;
-    waiting = [];
-    [...wall, ...kin].forEach((place) => (place.drawn = ''));
-    kin.forEach(({ button }) => button.classList.remove('changed'));
+  function select(index: number): void {
+    current = index;
     save();
     render();
-    (index === null ? wall[current].button : canvas).focus({ preventScroll: true });
   }
-
   function choose(id: GeneTrait): void {
-    if (id !== chosen) picked = 0;
     chosen = id;
-    renderPanel();
+    render();
   }
 
   // The panel
@@ -350,243 +236,242 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
 
   function renderPanel(): void {
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
+    const person = people[current];
+    const { role, parents } = PLACES[current];
+    const [name, age, ...features] = describe(person, role).split(', ');
+    $('name').textContent = `${name}, ${age}`;
+    $('who').textContent = features.join(', ');
     const group = groupOf(chosen);
     $('groups').replaceChildren(...GROUPS.map((g) => tab(g.title, g === group, `group ${g.title}`, () => choose(g.topics[0].id))));
     $('traits').replaceChildren(...group.topics.map(({ id, tab: text }) => tab(text, id === chosen, `trait ${id}`, () => choose(id))));
-    $('recast').title = PLACES[current].parents ? 'Another child of the same parents' : 'Another stranger. Their descendants change too';
-    renderGenes();
-    renderOptions();
-    renderSlider();
+    $('recast').title = parents ? 'Another child of the same parents' : 'Another stranger. Their descendants change too';
+    $<HTMLButtonElement>('undo').disabled = history.length === 0;
+    $<HTMLButtonElement>('reset').disabled = isOriginal(family[current]);
+    renderEditor();
+    $('about').textContent = explain();
     if (focused) document.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   }
 
-  // Genes
-
-  const block = () => blocksOf(chosen)[picked];
-  const sides = (): readonly Side[] => (both ? SIDES : [side]);
-  /** The family with these versions in the picked genes. */
-  const withVersions = (versions: readonly number[]): Family =>
-    withGenes(family, current, Object.fromEntries(sides().flatMap((s) => block().places.map((place, i) => [place + (s === 'father' ? GENES : 0), versions[i]]))));
-
-  function renderGenes(): void {
-    drawMap($<HTMLCanvasElement>('map'), person, chosen);
-    const blocks = blocksOf(chosen);
-    const cells = $('cells');
-    cells.style.setProperty('--blocks', String(blocks.length - 1));
-    cells.replaceChildren(
-      ...SIDES.flatMap((s) =>
-        blocks.map((b, i) => {
-          const text = readBlock(person.genome, s, b);
-          const cell = element('button', { type: 'button', title: `${b.label}, from ${person.life.male ? 'his' : 'her'} ${s}: ${text}` }, element('span', { textContent: b.kind === 'amount' ? '' : text }));
-          cell.dataset.key = `cell ${s} ${i}`;
-          cell.setAttribute('aria-pressed', String(i === picked && sides().includes(s)));
-          cell.style.setProperty('--stripes', stripes(person, s, b));
-          if (b.kind === 'amount') cell.style.setProperty('--level', String(levelOf(person.genome, s, b.places)));
-          cell.onclick = () => {
-            [picked, side] = [i, s];
-            renderPanel();
-          };
-          return cell;
-        }),
-      ),
-    );
-    $<HTMLInputElement>('both').checked = both;
-    $('about').textContent = explain();
-  }
-
-  /** What the picked gene does here, including what stays hidden. */
+  /** What becomes of the chosen copy, and why the pictures may differ from the person. */
   function explain(): string {
-    const { kind, places, trait: id } = block();
-    const { mother, father } = person.genome;
-    const their = person.life.male ? 'his' : 'her';
-    const place = places[0];
-    if (kind === 'shape') {
-      const [a, b] = [shapeName(id, mother[place]), shapeName(id, father[place])];
-      if (a === b) return `Both copies are ${a}, so it shows in full.`;
-      const share = Math.round(motherShows(person.genome, place) * 100);
-      return `The copy from ${their} mother shows ${share}%, from ${their} father ${100 - share}%.`;
+    const person = people[current];
+    const { male } = person.life;
+    const words: string[] = [];
+    if (!parentsOf(current)) {
+      const reached = carriers(people, followed(), chosen).filter((i) => i !== current);
+      const parent = current < 2 ? 'father' : 'mother';
+      const children = (role: string) => {
+        const count = reached.filter((i) => PLACES[i].role === role).length;
+        return count === 2 ? [`both ${role.toLowerCase()}s`] : count ? [`a ${role.toLowerCase()}`] : [];
+      };
+      const below = [...children('Son'), ...children('Daughter')];
+      if (!reached.length) words.push(`None of ${male ? 'his' : 'her'} descendants inherited this copy. To pass it on, choose the ${parent}.`);
+      else if (!below.length) words.push(`The ${parent} inherited this copy, but none of the children did.`);
+      else words.push(`Inherited by ${new Intl.ListFormat('en').format([`the ${parent}`, ...below])}.`);
     }
-    if (kind === 'red') {
-      const count = Number(isRed(mother[place])) + Number(isRed(father[place]));
-      return ['No red copies.', 'One red copy shows only in a beard. Hair takes two.', 'Two red copies, so the hair is red.'][count];
-    }
-    const [a, b] = SIDES.map((s) => Math.round(levelOf(person.genome, s, places) * 100));
-    return `${a}% from ${their} mother, ${b}% from ${their} father.${id === 'beardGrowth' && !person.life.male ? ' Shows only in men.' : ''}`;
+    if (chosen === 'hairColor' && redsOf(person.genome) === 1) words.push('One red copy shows only in a beard. Hair takes two.');
+    const age = isShape(chosen) ? undefined : scale(chosen).age;
+    if (chosen === 'beardGrowth' && !male) words.push(`Shows only in men, so it is pictured on a man of ${age}.`);
+    else if (age !== undefined && age !== shown(person).life.age.s) words.push(`Pictured at ${age}, when it shows.`);
+    return words.join(' ');
   }
 
-  // Options
-
-  interface Option {
+  /** One picture to choose: a version for a grandparent, or a copy for a descendant. */
+  interface Card {
     name: string;
     on: boolean;
-    person: Person;
     next: Family;
+    /** The colors of the copy, and whose it was. */
+    sources?: readonly number[];
+    owner?: string;
   }
-  function optionsOf(): Option[] {
-    const { kind, places, trait: id, age } = block();
-    const option = (name: string, versions: number[], on: boolean): Option => {
-      const next = withVersions(versions);
-      const who = peopleOf(next)[current];
-      return { name, on, person: age === undefined ? who : revealing(who, id, age), next };
-    };
-    const copies = sides().map((s) => person.genome[s][places[0]]);
-    if (kind === 'shape') {
-      // Every version without a design is plain, so one of them stands for all.
-      const names = Array.from({ length: VERSIONS }, (_, v) => shapeName(id, v));
-      return [...new Set(names)].map((name) => option(name, [names.indexOf(name)], copies.every((c) => names[c] === name)));
-    }
-    if (kind === 'red') return ['not red', 'red'].map((name, i) => option(name, [i ? VERSIONS - 1 : 0], copies.every((c) => isRed(c) === Boolean(i))));
-    const level = sides().reduce((sum, s) => sum + levelOf(person.genome, s, places), 0) / sides().length;
-    return ['lowest', 'low', 'high', 'highest'].map((name, i) => option(name, versionsAt(i / 3, places), Math.round(level * 3) === i));
+  function versions(): Card[] {
+    const now = nameOf(people[current], side, chosen);
+    const id = chosen;
+    if (!isShape(id)) return scale(id).looks.map((look) => ({ name: look.name, on: look.name === now, next: withLook(family, current, side, people[current].genome, look) }));
+    // Every version without a design is plain, so one of them stands for all.
+    const names = Array.from({ length: VERSIONS }, (_, v) => shapeName(id, v));
+    return [...new Set(names)].map((name) => ({ name, on: name === now, next: withShape(family, current, side, id, names.indexOf(name)) }));
+  }
+  const passedBy = (from: Side): number => {
+    const slot = family[current];
+    return 'passed' in slot ? slot.passed[from][GENE_TRAITS.indexOf(chosen)] : 0;
+  };
+  /** The two copies that a parent carries. */
+  function copiesOf(from: Side): Card[] {
+    const parent = parentsOf(current)![from === 'mother' ? 0 : 1];
+    return SIDES.map((s, value) => {
+      // The oldest copies came from people who aren't here.
+      const older = parentsOf(parent)?.[value];
+      return {
+        name: nameOf(people[parent], s, chosen),
+        on: passedBy(from) === value,
+        next: withPassed(family, current, from, chosen, value),
+        sources: sourcesOf(people[parent], s, chosen),
+        owner: older === undefined ? '' : PLACES[older].role,
+      };
+    });
   }
 
-  /** The options stay in place while only their pictures change, so nothing flickers. */
-  let listed = '';
-  function renderOptions(): void {
-    const options = optionsOf();
-    const box = $('options');
-    const key = `${current} ${chosen} ${picked} ${sides()}`;
-    const fresh = key !== listed;
-    listed = key;
+  /** The controls stay in place while only their pictures change, so nothing flickers. */
+  let built = '';
+  function renderEditor(): void {
+    const editor = $('editor');
+    const parents = parentsOf(current);
+    const key = parents ? `${current} ${chosen}` : `${current} ${chosen} ${side}`;
+    const fresh = key !== built;
+    built = key;
+    if (!parents) {
+      if (fresh) {
+        const tabs = SIDES.map((s) => {
+          const button = element('button', { type: 'button', onclick: () => ((side = s), render()) }, element('i'), element('b'), element('small'));
+          button.dataset.key = `copy ${s}`;
+          return button;
+        });
+        editor.replaceChildren(element('div', { className: 'pair' }, ...tabs), element('div', { className: 'cards many' }));
+      }
+      editor.querySelectorAll<HTMLButtonElement>('.pair button').forEach((button, i) => {
+        const share = shareOf(people[current], SIDES[i], chosen);
+        button.style.setProperty('--paint', COLORS[2 * current + i]);
+        button.setAttribute('aria-pressed', String(SIDES[i] === side));
+        button.querySelector('b')!.textContent = nameOf(people[current], SIDES[i], chosen);
+        button.querySelector('small')!.textContent = share === null ? '' : `shows ${share}%`;
+      });
+      renderCards(editor.querySelector('.cards')!, versions(), 'version', fresh);
+      return;
+    }
+    const his = people[current].life.male ? 'his' : 'her';
+    if (fresh) {
+      editor.replaceChildren(
+        ...SIDES.map((from) => {
+          const title = element('p', {}, element('span', { textContent: `From ${his} ${from}` }), element('small'));
+          const box = element('section', { className: 'parent' }, title);
+          box.append(chosen === 'skinTone' ? blend(from) : element('div', { className: 'cards' }));
+          return box;
+        }),
+      );
+    }
+    editor.querySelectorAll<HTMLElement>('.parent').forEach((box, i) => {
+      const from = SIDES[i];
+      const share = shareOf(people[current], from, chosen);
+      box.querySelector('small')!.textContent = share === null ? '' : `shows ${share}%`;
+      if (chosen !== 'skinTone') return renderCards(box.querySelector('.cards')!, copiesOf(from), from, fresh);
+      const slider = box.querySelector('input')!;
+      slider.value = String(passedBy(from));
+      copiesOf(from).forEach(({ name, sources, owner }, end) => {
+        const label = box.querySelectorAll<HTMLElement>('.end')[end];
+        label.style.setProperty('--paint', paint(sources!));
+        label.querySelector('b')!.textContent = name;
+        label.querySelector('small')!.textContent = owner!;
+      });
+      slider.setAttribute('aria-valuetext', `${slider.value} of ${slider.max} genes from the father of ${his} ${from}`);
+    });
+  }
+
+  function renderCards(box: HTMLElement, cards: readonly Card[], kind: string, fresh: boolean): void {
     if (fresh) {
       box.replaceChildren(
-        ...options.map(({ name }, i) => {
-          const button = element('button', { type: 'button', title: name }, element('canvas'), element('span', { textContent: name }));
-          button.dataset.key = `${chosen} ${i}`;
+        ...cards.map((_, i) => {
+          const button = element('button', { type: 'button' }, element('canvas'), element('b'), element('small'));
+          button.dataset.key = `${kind} ${i}`;
           return button;
         }),
       );
     }
-    // Pictures of the family wait behind these.
-    const others = waiting.filter(({ canvas: picture }) => kin.some((place) => place.picture === picture));
-    waiting = [];
-    const size = Math.round(((box.querySelector('canvas')?.clientWidth ?? 0) || 100) * density());
     const { view } = TOPICS.get(chosen)!;
+    const size = Math.round((box.querySelector('canvas')!.clientWidth || 100) * density());
     [...box.children].forEach((child, i) => {
-      const { on, person: who, next } = options[i];
+      const { name, on, next, sources, owner } = cards[i];
       const button = child as HTMLButtonElement;
       const picture = button.querySelector('canvas')!;
       if (picture.width !== size) picture.width = picture.height = size;
+      button.title = name;
+      button.querySelector('b')!.textContent = name;
+      button.querySelector('small')!.textContent = owner ?? '';
+      button.classList.toggle('copy', sources !== undefined);
+      if (sources) button.style.setProperty('--paint', paint(sources));
       button.setAttribute('aria-pressed', String(on));
       button.onclick = () => commit(next);
-      waiting.push({ canvas: picture, person: who, view });
+      const who = shown(peopleOf(next)[current]);
+      const age = isShape(chosen) ? undefined : scale(chosen).age;
+      queue(picture, age === undefined ? who : revealing(who, chosen, age), view);
       if (fresh && on) box.scrollLeft = button.offsetLeft - box.offsetLeft - (box.clientWidth - button.offsetWidth) / 2;
     });
-    waiting.push(...others);
-    invalidate();
   }
 
-  /** Several weak genes move together. A shape gene has no more or less. */
-  const slider = $('slider').querySelector('input')!;
-  function renderSlider(): void {
-    const { kind, label, places } = block();
-    $('slider').classList.toggle('off', kind !== 'amount');
-    Object.assign(slider, { min: '0', max: '1', step: String(1 / ((VERSIONS - 1) * places.length)) });
-    slider.value = String(sides().reduce((sum, s) => sum + levelOf(person.genome, s, places), 0) / sides().length);
-    $('slider').querySelector('span')!.textContent = label;
-    readSlider();
+  /** Many genes add up to the tone of the skin, so a parent can pass on some of each. */
+  function blend(from: Side): HTMLElement {
+    const slider = element('input', { type: 'range', min: '0', max: String(mostOf(chosen)), step: '1' });
+    slider.dataset.key = `blend ${from}`;
+    slider.setAttribute('aria-label', `Skin tone from the ${from}`);
+    let before: string | null = null;
+    slider.oninput = () => {
+      before ??= state();
+      family = withPassed(family, current, from, 'skinTone', Number(slider.value));
+      people = peopleOf(family);
+      renderWall();
+    };
+    // One undo step for the whole drag.
+    slider.onchange = () => {
+      if (before === null) return;
+      const start = before;
+      before = null;
+      commit(family, start);
+    };
+    const end = () => element('span', { className: 'end' }, element('i'), element('b'), element('small'));
+    return element('div', { className: 'blend' }, slider, end(), end());
   }
-  const readSlider = () => ($('slider').querySelector('output')!.textContent = `${Math.round(Number(slider.value) * 100)}%`);
-  let before: string | null = null;
-  slider.oninput = () => {
-    before ??= state();
-    family = withVersions(versionsAt(Number(slider.value), block().places));
-    people = peopleOf(family);
-    refresh();
-    renderGenes();
-    readSlider();
-  };
-  // One undo step for the whole drag.
-  slider.onchange = () => {
-    if (before === null) return;
-    const from = before;
-    before = null;
-    commit(family, from);
-  };
 
   // Actions
 
-  $('everyone').onclick = () => show(null);
-  $('both').onchange = () => {
-    both = $<HTMLInputElement>('both').checked;
-    renderPanel();
-  };
-  // The map answers in both directions: a place on it shows the part of the face.
-  const map = $('map');
-  const under = (event: MouseEvent) => {
-    const box = map.getBoundingClientRect();
-    return traitAt((event.clientX - box.left) / box.width);
-  };
-  map.onpointermove = (event) => {
-    const id = under(event);
-    hover(id ? partOf(id) : null, id ? TOPICS.get(id)!.noun : 'spare genes');
-  };
-  map.onpointerleave = () => hover(null);
-  map.onclick = (event) => {
-    const id = under(event);
-    if (id) choose(id);
-  };
   $('same').onclick = () => {
     sameAge = !sameAge;
-    renderWall();
+    render();
   };
-  $('recast').onclick = () => commit(replace(recast(family, current, randomSeed())));
-  $('reset').onclick = () => commit(replace({ ...family[current], genes: {} }));
   $('all').onclick = () => commit(castFamily(randomSeed()));
+  $('recast').onclick = () => {
+    const slot = recast(family, current, randomSeed());
+    commit(family.map((old, i) => (i === current ? slot : old)));
+  };
+  $('reset').onclick = () => commit(family.map((old, i) => (i === current ? original(old) : old)));
 
   function restore(text: string): void {
     const past = decode(text);
     if (!past) return;
-    family = past.family;
+    ({ family, chosen: current } = past);
     people = peopleOf(family);
-    everyone = past.open === null;
-    if (past.open !== null) current = past.open;
-    stale = true;
     save();
     render();
   }
-  const undo = () => {
+  function undo(): void {
     const last = history.pop();
     if (last) restore(last);
-  };
-  document.querySelectorAll<HTMLButtonElement>('.undo').forEach((button) => (button.onclick = undo));
+  }
+  $('undo').onclick = undo;
   window.addEventListener('keydown', (event) => {
     if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.key.toLowerCase() !== 'z') return;
     event.preventDefault();
     undo();
   });
-  document.querySelectorAll<HTMLButtonElement>('.copy').forEach((button) => {
-    let timer = 0;
-    button.onclick = async () => {
-      save();
-      const done = await navigator.clipboard?.writeText(location.href).then(() => true, () => false);
-      button.textContent = done ? 'Copied' : 'Use address';
-      clearTimeout(timer);
-      timer = window.setTimeout(() => (button.textContent = 'Copy link'), 2000);
-    };
-  });
+  let timer = 0;
+  $('copy').onclick = async () => {
+    save();
+    const done = await navigator.clipboard?.writeText(location.href).then(() => true, () => false);
+    $('copy').textContent = done ? 'Copied' : 'Use address';
+    clearTimeout(timer);
+    timer = window.setTimeout(() => ($('copy').textContent = 'Copy link'), 2000);
+  };
   // Opening another shared link in the same tab.
   window.addEventListener('hashchange', () => {
     if (!decode(location.hash)) return save();
     const from = state();
+    if (location.hash.slice(1) !== from) history.push(from);
     restore(location.hash);
-    if (state() !== from) history.push(from);
-    refresh();
   });
-
-  const observer = new ResizeObserver(() => {
-    if (everyone) return renderWall();
-    // Resizing clears a canvas, so redraw before the browser shows it.
-    stale = true;
-    cancelAnimationFrame(frame);
-    draw();
-    const picture = $('options').querySelector('canvas');
-    if (picture && picture.width !== Math.round(picture.clientWidth * density())) renderOptions();
-  });
-  observer.observe($('stage'));
-  observer.observe($('wall'));
 
   render();
+  // Filling the panel can resize the wall again, so wait for the next frame.
+  new ResizeObserver(() => requestAnimationFrame(render)).observe($('wall'));
   // A link this version can't read must not stay in the address, or it would be shared again.
   if (!first && location.hash) save();
 }
@@ -599,7 +484,6 @@ function open(canvas: HTMLCanvasElement): Studio | null {
   }
 }
 
-const canvas = $<HTMLCanvasElement>('portrait');
-const studio = open(canvas);
-if (studio) start(studio, canvas);
+const studio = open(document.createElement('canvas'));
+if (studio) start(studio);
 else document.body.replaceChildren(element('p', { id: 'failure', textContent: 'These portraits are drawn with WebGL, which this browser has turned off or does not support.' }));

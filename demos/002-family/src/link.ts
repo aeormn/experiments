@@ -1,10 +1,12 @@
-/** Writes the family, and who is open, to the address. Reads them back. */
+/** Writes the family, and who is chosen, to the address. Reads them back. */
 
-import { PLACES, type Family } from './family';
 import { GENES, VERSIONS, type GeneEdits } from '../../../components/portraits/genetics';
+import { GENE_TRAITS } from '../../../components/portraits/traits';
+import { drawn, isOriginal, mostOf, PLACES, type Family, type Passed, type Slot } from './family';
 
 /** Raise this when old links would be misread. They then open the first family instead. */
-const VERSION = '1';
+const VERSION = '2';
+
 /** Each changed gene takes three characters: two for its place, and its version. */
 const writeGenes = (genes: GeneEdits) => Object.entries(genes).map(([i, version]) => Number(i).toString(36).padStart(2, '0') + version.toString(36)).join('');
 function readGenes(text: string): GeneEdits | null {
@@ -18,21 +20,36 @@ function readGenes(text: string): GeneEdits | null {
   return genes;
 }
 
-/** `open` is the person on the page, or null for the whole family. */
-export function encode(family: Family, open: number | null = null): string {
-  return `${VERSION}=${family.map((s) => `${s.seed.toString(36)}.${writeGenes(s.genes)}`).join('~')}${open === null ? '' : `=${open}`}`;
+/** One digit for each feature, from the mother and then from the father. */
+const writePassed = ({ mother, father }: Passed) => [...mother, ...father].join('');
+function readPassed(text: string): Passed | null {
+  const count = GENE_TRAITS.length;
+  if (text.length !== 2 * count || !/^\d*$/.test(text)) return null;
+  const digits = Array.from(text, Number);
+  if (digits.some((digit, i) => digit > mostOf(GENE_TRAITS[i % count]))) return null;
+  return { mother: digits.slice(0, count), father: digits.slice(count) };
 }
 
-export function decode(hash: string): { family: Family; open: number | null } | null {
+/** What a seed already decides is left out, which keeps links short. */
+const writeSlot = (slot: Slot) => `${slot.seed.toString(36)}.${isOriginal(slot) ? '' : 'passed' in slot ? writePassed(slot.passed) : writeGenes(slot.genes)}`;
+function readSlot(text: string, index: number): Slot | null {
+  const [start, changes = ''] = text.split('.');
+  if (!/^[0-9a-z]{1,7}$/.test(start)) return null;
+  const seed = parseInt(start, 36) >>> 0;
+  if (!PLACES[index]?.parents) {
+    const genes = readGenes(changes);
+    return genes && { seed, genes };
+  }
+  const passed = changes ? readPassed(changes) : drawn(seed);
+  return passed && { seed, passed };
+}
+
+export const encode = (family: Family, chosen: number): string => `${VERSION}=${family.map(writeSlot).join('~')}=${chosen}`;
+
+export function decode(hash: string): { family: Family; chosen: number } | null {
   const [version, body, who] = hash.replace(/^#/, '').split('=');
   if (version !== VERSION || !body) return null;
-  const family: Family = [];
-  for (const part of body.split('~')) {
-    const [seed, changes = ''] = part.split('.');
-    const [number, genes] = [parseInt(seed, 36), readGenes(changes)];
-    if (!Number.isFinite(number) || !genes) return null;
-    family.push({ seed: number >>> 0, genes });
-  }
-  if (family.length !== PLACES.length) return null;
-  return { family, open: who !== undefined && who !== '' && PLACES[Number(who)] ? Number(who) : null };
+  const family = body.split('~').map(readSlot);
+  if (family.length !== PLACES.length || !family.every((slot) => slot !== null)) return null;
+  return { family, chosen: PLACES[Number(who)] ? Number(who) : 0 };
 }

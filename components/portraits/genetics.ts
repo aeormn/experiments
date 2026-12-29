@@ -14,8 +14,6 @@ export const VERSIONS = 16;
 export const CHROMOSOME = 20;
 /** How often a child's strand switches between the parent's two, at each step. */
 const CROSSOVER = 0.05;
-/** About one gene in two children. Most changes are too small to see. */
-const MUTATION = 1 / 800;
 
 export type Strand = Uint8Array;
 export interface Genome {
@@ -23,39 +21,36 @@ export interface Genome {
   readonly father: Strand;
 }
 
+/** Which of a parent's two strands each place is copied from: 0 for their mother's, 1 for their father's. */
+export type Shuffle = Uint8Array;
+
 /**
- * The strand a parent passes on: a shuffle of the two they carry. The seed alone
- * decides which places come from where. So after a change to one gene of a parent,
- * the same seed gives the same child, except for that gene if they inherited it.
- *
- * `mark` replaces the new version of a mutated gene, for following where genes come from.
+ * Chance decides what a parent passes on. The seed alone decides which places come
+ * from where. So after a change to one gene of a parent, the same seed gives the same
+ * child, except for that gene if they inherited it.
  */
-export function pass(parent: Genome, seed: number, mark?: number): Strand {
+export function shuffle(seed: number): Shuffle {
   const rng = new Rng(seed);
-  const strand = new Uint8Array(GENES);
-  let fromMother = true;
-  for (let i = 0; i < GENES; i++) {
-    const [turn, change, version] = [rng.next(), rng.next(), rng.next()];
-    if (i % CHROMOSOME === 0) fromMother = turn < 0.5;
-    else if (turn < CROSSOVER) fromMother = !fromMother;
-    strand[i] = change < MUTATION ? (mark ?? Math.floor(version * VERSIONS)) : (fromMother ? parent.mother : parent.father)[i];
-  }
-  return strand;
+  let from = 0;
+  return Uint8Array.from({ length: GENES }, (_, i) => {
+    const turn = rng.next();
+    if (i % CHROMOSOME === 0) from = turn < 0.5 ? 0 : 1;
+    else if (turn < CROSSOVER) from = 1 - from;
+    return from;
+  });
 }
 
-export function conceive(mother: Genome, father: Genome, seed: number, mark?: number): Genome {
-  const rng = new Rng(seed);
-  return { mother: pass(mother, rng.seed(), mark), father: pass(father, rng.seed(), mark) };
-}
+/** The strand that a child gets from this parent. */
+export const pass = (parent: Genome, from: Shuffle): Strand => Uint8Array.from(from, (side, i) => (side ? parent.father : parent.mother)[i]);
 
 /** Changed genes and their new versions. Places from 200 up are on the father's strand. */
 export type GeneEdits = Readonly<Record<number, number>>;
 
-export function rewrite(genome: Genome, edits: GeneEdits, mark?: number): Genome {
+export function rewrite(genome: Genome, edits: GeneEdits): Genome {
   const [mother, father] = [Uint8Array.from(genome.mother), Uint8Array.from(genome.father)];
   for (const [key, version] of Object.entries(edits)) {
     const i = Number(key);
-    (i < GENES ? mother : father)[i % GENES] = mark ?? version;
+    (i < GENES ? mother : father)[i % GENES] = version;
   }
   return { mother, father };
 }
