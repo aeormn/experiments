@@ -1,15 +1,19 @@
-/** The page: one person to change, and a view of all four. */
+/** The page: a family, and one person of it to change. */
 
 import './style.css';
+import { castFamily, peopleOf, PLACES, recast, type Family, type Slot } from './family';
 import { decode, encode } from './link';
 import { skinTone } from './model/face';
 import type { Part } from './model/mesh';
-import { castFour, likeness, MALE, personOf, recast, reroll, type Cast, type Choice, type Person } from './person';
+import { writeGenome } from './genetics';
+import { likeness, reroll, type Choice, type Person } from './person';
 import { DEFAULT_YAW, PORTRAIT, Studio, type Sitter, type View } from './render';
 import { FACE_TRAITS, NATURAL, trait, type TraitId } from './traits';
 
 const view = (center: View['center'], reach: number, yaw = DEFAULT_YAW): View => ({ center, reach, yaw });
 const HEADSHOT = view([0, 0, 0], 1.5);
+/** In the family, with room for tall hair. */
+const RELATIVE = view([0, 0.1, 0], 1.6);
 const WHOLE: View = { ...PORTRAIT, yaw: DEFAULT_YAW };
 
 /** What can be changed: its name on the tab and in a sentence, and how its options are framed. */
@@ -75,10 +79,12 @@ const groupOf = (id: TraitId) => GROUPS.find(({ topics }) => topics.some((t) => 
 const topicOf = (part: Part): Topic => TOPICS.get(part === 'skin' ? 'freckles' : part === 'build' ? 'frame' : part)!;
 const available = (id: TraitId, male: boolean) => id !== 'beard' || male;
 
-/** The faces a first visit opens on. */
-const OPENING = 11;
+/** The family a first visit opens on. */
+const OPENING = 9;
 /** Muted features are shown clearly in the options, or they would all look alike. */
 const CLEAR = 0.85;
+/** Everyone's age while the family is compared. */
+const SAME_AGE = 30;
 const SHAPES: ReadonlySet<TraitId> = new Set(FACE_TRAITS);
 /** Their first option is to have none, so a strength means nothing there. */
 const OPTIONAL: ReadonlySet<TraitId> = new Set(['freckles', 'condition', 'scar', 'brokenNose']);
@@ -95,18 +101,21 @@ const density = () => Math.min(2, window.devicePixelRatio || 1);
 
 function start(studio: Studio, canvas: HTMLCanvasElement): void {
   const first = decode(location.hash);
-  let cast: Cast = first?.cast ?? decode(encode(castFour(OPENING)))!.cast;
-  /** The person on the stage, and whether the view of all four covers them. */
+  let family: Family = first?.family ?? decode(encode(castFamily(OPENING)))!.family;
+  let people = peopleOf(family);
+  /** The person on the stage, and whether the family covers them. */
   let current = first?.open ?? 0;
-  let everyone = first !== null && first.open === null;
+  let everyone = !first || first.open === null;
+  /** Shows the family at one age, so that wrinkles and grey hair don't hide what they share. */
+  let sameAge = false;
   let chosen: TraitId = 'nose';
   /** Earlier states, with who was open, so that undo shows what it changes. */
   const history: string[] = [];
-  const locks = MALE.map(() => new Set<TraitId>());
-  const yaws = MALE.map(() => DEFAULT_YAW);
+  const locks = PLACES.map(() => new Set<TraitId>());
+  const yaws = PLACES.map(() => DEFAULT_YAW);
 
   const open = () => (everyone ? null : current);
-  const state = () => encode(cast, open());
+  const state = () => encode(family, open());
   const save = () => window.history.replaceState(null, '', `#${state()}`);
 
   // Drawing happens once per frame, and only for what changed.
@@ -204,24 +213,28 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
 
   // Everyone
 
-  const wall = MALE.map((_, index) => {
+  const wall = PLACES.map((_, index) => {
     const picture = element('canvas');
     const button = element('button', { type: 'button', onclick: () => show(index) }, picture);
     $('wall').append(button);
     return { picture, button, drawn: '' };
   });
+  /** Everything a picture depends on, including genes that come from someone else. */
+  const portraitKey = (who: Person) => `${who.seed} ${writeGenome(who.genome)} ${JSON.stringify(who.traits)}`;
   function renderWall(): void {
+    $('same').setAttribute('aria-pressed', String(sameAge));
     wall.forEach((place, index) => {
       const { picture, button } = place;
+      const real = people[index];
+      const who = sameAge ? { ...real, traits: { ...real.traits, age: { v: 0, s: SAME_AGE } } } : real;
       const [width, height] = [Math.round(button.clientWidth * density()), Math.round(button.clientHeight * density())];
-      const key = `${width} ${height} ${JSON.stringify(cast[index])}`;
+      const key = `${width} ${height} ${portraitKey(who)}`;
       if (key === place.drawn || !width || !height) return;
       place.drawn = key;
-      const who = personOf(cast[index], index);
-      button.setAttribute('aria-label', `Change ${describe(who)}`);
+      button.setAttribute('aria-label', `Change ${describe(real, PLACES[index].role)}`);
       if (picture.width !== width || picture.height !== height) [picture.width, picture.height] = [width, height];
       waiting = waiting.filter((next) => next.canvas !== picture);
-      waiting.push({ canvas: picture, person: who, view: WHOLE });
+      waiting.push({ canvas: picture, person: who, view: RELATIVE });
     });
     invalidate();
   }
@@ -230,40 +243,41 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
 
   /** Rebuilds the person on the stage if they changed. */
   function refresh(): void {
-    const key = `${current} ${JSON.stringify(cast[current])}`;
+    const key = `${current} ${portraitKey(people[current])}`;
     if (key !== built) {
       built = key;
-      person = personOf(cast[current], current);
+      person = people[current];
       sitter?.dispose();
       sitter = studio.sitter(person);
       stale = true;
     }
-    const words = describe(person);
+    const words = describe(person, PLACES[current].role);
     $('who').textContent = words;
     canvas.setAttribute('aria-label', `${words}. Arrow keys turn the head.`);
     document.querySelectorAll<HTMLButtonElement>('.undo').forEach((button) => (button.disabled = history.length === 0));
-    $<HTMLButtonElement>('reset').disabled = Object.keys(cast[current].edits).length === 0;
+    $<HTMLButtonElement>('reset').disabled = Object.keys(family[current].edits).length === 0;
     invalidate();
   }
 
   function render(): void {
     document.body.dataset.view = everyone ? 'people' : 'person';
-    if (!available(chosen, MALE[current])) chosen = 'hair';
+    if (!available(chosen, PLACES[current].male)) chosen = 'hair';
     refresh();
     if (everyone) renderWall();
     else renderPanel();
   }
 
   /** Every change passes through here. The link is the state, so both always agree. */
-  function commit(next: Cast, before = state()): void {
-    cast = decode(encode(next))!.cast;
+  function commit(next: Family, before = state()): void {
+    family = decode(encode(next))!.family;
+    people = peopleOf(family);
     if (state() !== before) history.push(before);
     if (history.length > 200) history.shift();
     save();
     render();
   }
-  const replace = (slot: Cast[number]) => cast.map((old, i) => (i === current ? slot : old));
-  const withEdit = (id: TraitId, choice: Choice) => replace({ ...cast[current], edits: { ...cast[current].edits, [id]: choice } });
+  const replace = (slot: Slot) => family.map((old, i) => (i === current ? slot : old));
+  const withEdit = (id: TraitId, choice: Choice) => replace({ ...family[current], edits: { ...family[current].edits, [id]: choice } });
 
   /** Opens one person, or everyone. */
   function show(index: number | null): void {
@@ -280,7 +294,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   }
 
   function choose(id: TraitId): void {
-    if (!available(id, MALE[current])) return;
+    if (!available(id, PLACES[current].male)) return;
     chosen = id;
     renderPanel();
   }
@@ -310,6 +324,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     );
     const { noun } = TOPICS.get(chosen)!;
     $('reroll').textContent = `Randomize ${noun}`;
+    $('recast').title = PLACES[current].parents ? 'Another child of the same parents' : 'Another stranger. Their descendants change too';
     $<HTMLButtonElement>('reroll').disabled = locked.has(chosen);
     $<HTMLInputElement>('lock').checked = locked.has(chosen);
     renderOptions();
@@ -322,8 +337,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   function renderOptions(): void {
     const { variants, strength, stops } = trait(chosen);
     const now = person.traits[chosen];
-    // Their own feature, or the one a lock kept for them.
-    const own = (): Choice => ({ v: 0, s: 1, from: cast[current].kept[chosen]?.from });
+    const own = (): Choice => ({ v: 0, s: 1 });
     // A scale offers places along it. Other features offer their kinds.
     const nearest = stops?.reduce((best, stop, i) => (Math.abs(stop.at - now.s) < Math.abs(stops[best].at - now.s) ? i : best), 0);
     const choices: { name: string; choice: Choice; on: boolean }[] = stops
@@ -389,7 +403,8 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   const slider = $('slider').querySelector('input')!;
   slider.oninput = () => {
     before ??= state();
-    cast = withEdit(chosen, { ...person.traits[chosen], s: Number(slider.value) });
+    family = withEdit(chosen, { v: person.traits[chosen].v, s: Number(slider.value) });
+    people = peopleOf(family);
     refresh();
     readSlider();
   };
@@ -398,12 +413,16 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     if (before === null) return;
     const from = before;
     before = null;
-    commit(cast, from);
+    commit(family, from);
   };
 
   // Actions
 
   $('everyone').onclick = () => show(null);
+  $('same').onclick = () => {
+    sameAge = !sameAge;
+    renderWall();
+  };
   $('reroll').onclick = () => {
     const choice = reroll(person, [chosen], randomSeed())[chosen];
     if (choice) commit(withEdit(chosen, choice));
@@ -413,17 +432,18 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     else locks[current].delete(chosen);
     renderPanel();
   };
-  $('recast').onclick = () => commit(replace(recast(cast, current, [...locks[current]], randomSeed())));
-  $('reset').onclick = () => commit(replace({ ...cast[current], edits: {} }));
+  $('recast').onclick = () => commit(replace(recast(family, current, [...locks[current]], randomSeed())));
+  $('reset').onclick = () => commit(replace({ ...family[current], edits: {} }));
   $('all').onclick = () => {
     locks.forEach((set) => set.clear());
-    commit(castFour(randomSeed()));
+    commit(castFamily(randomSeed()));
   };
 
   function restore(text: string): void {
     const past = decode(text);
     if (!past) return;
-    cast = past.cast;
+    family = past.family;
+    people = peopleOf(family);
     everyone = past.open === null;
     if (past.open !== null) current = past.open;
     stale = true;
@@ -477,8 +497,8 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
 }
 
 /** A short description, led by what stands out. */
-function describe(person: Person): string {
-  const { traits, male } = person;
+function describe(person: Person, role: string): string {
+  const { traits } = person;
   const name = (id: TraitId) => trait(id).variants[traits[id].v].name;
   const bold = FACE_TRAITS.map((id) => ({ id, ...likeness(person, id) }))
     .filter(({ strength }) => strength >= 0.9)
@@ -487,7 +507,7 @@ function describe(person: Person): string {
     .map(({ id, name }) => `${id === 'nose' && traits.brokenNose.v ? 'broken ' : ''}${name} ${id}`);
   if (traits.brokenNose.v && !bold.some((text) => text.startsWith('broken'))) bold.push('a broken nose');
   if (traits.scar.v) bold.push(`a scar ${name('scar')}`);
-  return [`${male ? 'Man' : 'Woman'}, ${Math.round(traits.age.s)}`, ...bold].join(', ');
+  return [`${role}, ${Math.round(traits.age.s)}`, ...bold].join(', ');
 }
 
 function open(canvas: HTMLCanvasElement): Studio | null {

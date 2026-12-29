@@ -1,7 +1,8 @@
 # Procedural Portraits: design
 
-One person at a time, whose features you can change one by one. A second view
-shows four unrelated people side by side. The question for visitors: **what makes a face this particular person?**
+Three generations of one family, and any one of them up close, whose features you
+can change one by one. The questions for visitors: **what makes a face this
+particular person, and what makes it one of the family?**
 
 First version: 2026-12-29. The collection's rules are in the
 [main design document](../../DESIGN.md).
@@ -22,22 +23,27 @@ now. The geometry and code here are new.
 
 ## The experience
 
-- **One person fills the page,** beside the panel on a desktop and above it on a
-  phone. A large face makes the strongest impression.
+- **The family opens first:** four grandparents, two parents and four children, in
+  three rows. Each couple stands above their own child, so no lines are needed.
+- **Same age** shows everyone at 30, because wrinkles and grey hair hide what the
+  grandparents passed on.
+- **One person fills the page** when chosen, beside the panel on a desktop and
+  above it on a phone.
 - **The page never scrolls.** The features form five groups, with one set of
   options visible at a time. Four hold what people are born with or wear, and
   **Life** holds what happened to them. On small screens the options are a row that slides
   sideways.
 - Click a feature on the face, or choose it in the panel. Options are drawn on
   that same person, so a nose is judged in context.
-- **All four** shows two men and two women. Choose one to change them. A family
-  could later use this view, with its own arrangement.
-- Randomize a feature, a person or all four. Locked features survive the first
+- Randomizing a grandparent brings another stranger, and their descendants change
+  too. Randomizing anyone else gives another child of the same parents.
+- Randomize a feature, a person or the whole family. Locked features survive the first
   two kinds: a locked feature can't be rerolled, and it stays when the person is.
+  A locked feature that someone was born with keeps its genes, so it still passes on.
 - Undo steps back one change, and shows the person it affects. Reset returns a person to how they were generated,
   keeping features that were locked at the time.
-- The address holds all four people, every edit and who is open. Locks and head
-  turns are not saved.
+- The address holds the whole family, every edit and who is open. Locks, head turns
+  and the shared age are not saved.
 
 ## How a person is made
 
@@ -72,14 +78,15 @@ Traits belong to three layers:
   Other pigments could be added for other kinds of people.
 - **Life changes what birth gave.** Any nose can be broken, and weather tans the
   skin and deepens some lines without touching the inherited tone.
-- **Casting looks for striking strangers,** with one to three clear features.
-  Children should never be picked this way, or the family resemblance is fake.
+- **Only grandparents are cast.** Each is chosen from several strangers to have one
+  to three clear features and to differ from the others, mostly in skin tone, hair
+  and outline. Children are left to chance, or the family resemblance is fake.
+- **Most couples share an ancestry.** When all four grandparents differed as much as
+  possible, every family blended into the same middle.
 - **An ancestry is how common each version of a gene is.** It rules out few
   things. The peoples are invented and not shown.
 - **Men and women read the same genes differently,** and have separate
   base heads. The landmarks are the same, so any nose or scar fits anyone.
-- **Four people are cast as a group.** Each is chosen from several candidates to
-  differ from the others, mostly in skin tone, age, hair and outline.
 - **Marks attach to landmarks.** A scar through the left brow stays there on any
   head, parts the eyebrow, and can blind the eye. Tattoos should work this way.
 
@@ -90,7 +97,8 @@ Traits belong to three layers:
 - [genetics.ts](src/genetics.ts): genomes, children and mutation. It knows nothing
   about faces, so it could be reused.
 - [genes.ts](src/genes.ts): what each gene does, and the genomes of strangers.
-- [person.ts](src/person.ts): giving people a life, casting and rerolling them.
+- [family.ts](src/family.ts): who descends from whom, casting and randomizing.
+- [person.ts](src/person.ts): giving people a life, comparing and rerolling them.
 - [head.ts](src/model/head.ts): landmarks, facets and what each measurement moves.
 - [hair.ts](src/model/hair.ts), [marks.ts](src/model/marks.ts): hair and beards;
   scars and age lines.
@@ -103,7 +111,7 @@ small pictures are read from memory.
 **Old links don't have to keep working for now.** Any change to the generator, or
 to the order of traits and variants, changes the people behind them. When it does,
 raise the version number in [link.ts](src/link.ts). Links with another version
-open the first faces instead of being misread.
+open the first family instead of being misread.
 
 ## How to judge it
 
@@ -118,6 +126,8 @@ open the first faces instead of being misread.
 - Age lines sometimes look drawn on rather than carved.
 - Several bold features at full strength can become caricature.
 - Hair, beards and coloring still do much of the work of telling people apart.
+- Editing a feature doesn't reach the children, and nothing on the page says so.
+- Inherited shapes mix, so a grandparent's shape rarely returns whole.
 - Weight changes the face more than the neck and shoulders.
 - A nose bent toward the light is hard to see until the head turns.
 - Tested in Chrome and Firefox on a Mac, but not in Safari.
@@ -126,8 +136,8 @@ open the first faces instead of being misread.
 
 Roughly in this order, and none of it planned in detail:
 
-1. **A family as the opening view:** four grandparents, two parents and four
-   children. Then an editor for genes, whose changes pass on.
+1. **An editor for genes,** whose changes pass on to descendants, ideally with the
+   family in sight.
 2. **Illness,** which should change the shape of a face as well as its color.
 3. **Clothing cultures, tattoos and piercings.** Culture stays separate from
    ancestry: birth shapes the face, and culture decides what is done to it.

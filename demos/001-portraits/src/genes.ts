@@ -6,7 +6,7 @@
 import { CHROMOSOME, GENES, VERSIONS, type Genome, type Strand } from './genetics';
 import { clamp } from './model/vec';
 import { noise, Rng } from './rng';
-import { FACE_TRAITS, trait, type Ancestry, type FaceTrait, type Measure, type Measures, type Rgb } from './traits';
+import { FACE_TRAITS, trait, type Ancestry, type FaceTrait, type Measure, type Measures, type Rgb, type TraitId } from './traits';
 
 /** The measurements that weak genes adjust, by feature. */
 const WEAK: Record<FaceTrait, readonly Measure[]> = {
@@ -59,6 +59,24 @@ const PLACES = (() => {
 
 /** Versions of the red hair gene from here up are red. It takes two of them. */
 const RED = 12;
+
+/** The genes behind a trait. Things that life decides have none. */
+function placesOf(id: TraitId): readonly number[] {
+  const { shape, weak, red, amounts } = PLACES;
+  if (id in shape) return [shape[id as FaceTrait], ...weak.filter(({ feature }) => feature === id).flatMap(({ places }) => places)];
+  const others: Partial<Record<TraitId, readonly number[]>> = {
+    skinTone: amounts.tone, undertone: amounts.undertone, frame: amounts.frame, freckles: amounts.freckles, hairTexture: amounts.curl,
+    hairColor: [red, ...amounts.hairDark, ...amounts.hairWarm], eyeColor: [...amounts.eyeDark, ...amounts.eyeGold],
+  };
+  return others[id] ?? [];
+}
+
+/** A genome with the genes for one trait taken from another. */
+export function graft(genome: Genome, donor: Genome, id: TraitId): Genome {
+  const [mother, father] = [Uint8Array.from(genome.mother), Uint8Array.from(genome.father)];
+  for (const i of placesOf(id)) [mother[i], father[i]] = [donor.mother[i], donor.father[i]];
+  return { mother, father };
+}
 
 /** Everything a person is born with, before life and the editor. */
 export interface Born {

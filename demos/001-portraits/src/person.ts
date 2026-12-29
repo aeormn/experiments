@@ -1,16 +1,16 @@
-/** Who the people are: giving them a life, casting four who differ, and editing them. */
+/** Who a person is: their genes and life, how to describe and compare them, and new values for a trait. */
 
-import { express, founder, type Born } from './genes';
+import { express, type Born } from './genes';
 import type { Genome } from './genetics';
 import { clamp } from './model/vec';
 import { Rng } from './rng';
-import { ANCESTRIES, FACE_TRAITS, NATURAL, TRAIT_IDS, trait, type Ancestry, type FaceTrait, type Measure, type Measures, type TraitId } from './traits';
+import { ANCESTRIES, FACE_TRAITS, TRAIT_IDS, trait, type Ancestry, type FaceTrait, type Measure, type Measures, type TraitId } from './traits';
 
 /** One trait of one person: which variant, and how strongly it shows. */
 export interface Choice {
   v: number;
   s: number;
-  /** The seed of an earlier person whose natural feature this is, kept by a lock. */
+  /** The seed of an earlier person whose genes a lock kept, for a feature they were born with. */
   from?: number;
 }
 
@@ -28,22 +28,6 @@ export interface Person {
   traits: Record<TraitId, Choice>;
 }
 
-/**
- * A person is stored as a seed and what differs from it, which keeps links short.
- * `kept` holds locked features carried over from before the last randomize, so
- * that a reset does not undo them.
- */
-export interface Slot {
-  seed: number;
-  kept: Choices;
-  edits: Choices;
-}
-
-export type Cast = Slot[];
-
-/** The grid is fixed: a man and a woman in each row. */
-export const MALE: readonly boolean[] = [true, false, false, true];
-
 /** A value near the average, and rarely far from it. */
 const near = (rng: Rng, [average, spread]: readonly [number, number]): number => clamp(average + spread * (rng.next() + rng.next() - 1) * 1.6);
 
@@ -53,7 +37,7 @@ function pick(rng: Rng, id: TraitId, male: boolean, ancestry?: Ancestry, except 
 }
 
 /** A person with these genes. The seed decides their life, clothes and small irregularities. */
-export function live(genome: Genome, male: boolean, seed: number): Person {
+export function live(genome: Genome, male: boolean, seed: number, [youngest, oldest]: readonly [number, number]): Person {
   const rng = new Rng(seed);
   const born = express(genome, male);
   const traits = {} as Record<TraitId, Choice>;
@@ -68,36 +52,18 @@ export function live(genome: Genome, male: boolean, seed: number): Person {
   if (born.freckles) traits.freckles = { v: 1, s: born.freckles };
 
   // Life: years, meals, weather and fights.
-  traits.age.s = Math.round(18 + 62 * Math.pow(rng.next(), 1.9));
+  traits.age.s = Math.round(rng.range(youngest, oldest));
   const years = (traits.age.s - 18) / 62;
   traits.weight.s = near(rng, [0.45 + 0.12 * years, 0.32]);
   if (trait('condition').variants[traits.condition.v].name === 'weathered' && rng.next() > 0.3 + 1.4 * years) traits.condition.v = 0;
   traits.brokenNose.s = rng.range(0.5, 1.15);
   traits.scar.s = rng.range(0.5, 1.15);
+  // Few young men have grown a full beard yet.
+  const [bare, stubble] = [rng.next() < 0.75, rng.next() < 0.4];
+  if (traits.age.s < 30 && bare) traits.beard.v = stubble ? 1 : 0;
   if (!male) traits.beard.v = 0;
   const expression = EXPRESSIONS[Math.floor(rng.next() * EXPRESSIONS.length)];
   return { seed, male, genome, born, expression, traits };
-}
-
-/** A stranger, with the genes of one of the peoples. */
-export function generate(seed: number, male: boolean): Person {
-  const rng = new Rng(seed);
-  const ancestry = ANCESTRIES[Math.floor(rng.next() * ANCESTRIES.length)];
-  return live(founder(rng, ancestry), male, rng.seed());
-}
-
-export function personOf(slot: Slot, index: number): Person {
-  const person = generate(slot.seed, MALE[index]);
-  const traits = { ...person.traits, ...slot.kept, ...slot.edits };
-  const born = { ...person.born, shapes: { ...person.born.shapes } };
-  for (const id of NATURAL) {
-    const { from } = traits[id];
-    if (from === undefined) continue;
-    const donor = generate(from, person.male).born;
-    if (id === 'eyeColor' || id === 'hairColor') born[id] = donor[id];
-    else born.shapes[id as FaceTrait] = donor.shapes[id as FaceTrait];
-  }
-  return { ...person, born, traits };
 }
 
 /** The designed shape that a feature is closest to, and how clearly it shows. */
@@ -119,7 +85,7 @@ export function likeness(person: Person, id: FaceTrait): { name: string; strengt
 }
 
 /** How unlike two people look, by the things you notice first. */
-function difference(a: Person, b: Person): number {
+export function difference(a: Person, b: Person): number {
   const variant = (id: TraitId, weight: number) => (a.traits[id].v === b.traits[id].v ? 0 : weight);
   const amount = (id: TraitId, scale: number, max: number) =>
     Math.min(max, Math.abs(a.traits[id].s - b.traits[id].s) / scale);
@@ -133,44 +99,9 @@ function difference(a: Person, b: Person): number {
 }
 
 /** One to three clear features make a face memorable. More make it a caricature. */
-function striking(person: Person): number {
+export function striking(person: Person): number {
   const clear = FACE_TRAITS.filter((id) => id !== 'ears' && likeness(person, id).strength > 0.9).length;
   return [0, 0.7, 1, 0.8, 0.2][Math.min(4, clear)];
-}
-
-/** Tries several people for a place, and keeps a striking one who is unlike the others. */
-function findDistinct(rng: Rng, index: number, others: Person[], tries: number): number {
-  let best = { seed: 0, score: -1 };
-  for (let i = 0; i < tries; i++) {
-    const seed = rng.seed();
-    const person = generate(seed, MALE[index]);
-    const score = Math.min(9, ...others.map((other) => difference(person, other))) + striking(person);
-    if (score > best.score) best = { seed, score };
-  }
-  return best.seed;
-}
-
-export function castFour(seed: number): Cast {
-  const rng = new Rng(seed);
-  const people: Person[] = [];
-  return MALE.map((male, i) => {
-    const chosen = findDistinct(rng, i, people, i === 0 ? 6 : 14);
-    people.push(generate(chosen, male));
-    return { seed: chosen, kept: {}, edits: {} };
-  });
-}
-
-/** A new person in the same place, who keeps the locked traits. */
-export function recast(cast: Cast, index: number, locked: TraitId[], seed: number): Slot {
-  const current = personOf(cast[index], index);
-  const others = cast.map(personOf).filter((_, i) => i !== index);
-  const kept: Choices = {};
-  for (const id of locked) {
-    const choice = current.traits[id];
-    // A natural feature belongs to a person, so remember whose it is.
-    kept[id] = NATURAL.has(id) && choice.v === 0 ? { ...choice, from: choice.from ?? cast[index].seed } : choice;
-  }
-  return { seed: findDistinct(new Rng(seed), index, others, 6), kept, edits: {} };
 }
 
 /** New values for some traits, always visibly different from the current ones. */
