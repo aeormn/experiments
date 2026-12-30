@@ -11,10 +11,11 @@ Give an idea its own entry when it changes what the visitor is there to do.
 
 - **Portrait** is a character editor. It can grow into attire,
   aging, and saved pictures.
-- **Family** changes grandparents and shows who inherits it. It draws people with the
-  same builder, but the visitor is there to experiment and not to make someone.
-  A dynasty simulator belongs elsewhere.
+- **Family** changes grandparents and shows who inherits it. A dynasty simulator belongs elsewhere.
 - **Environment** puts someone in a place and changes the place. It doesn't change who they are.
+- **Body** *(next)* shows the whole person, beyond the face.
+- These four are the exception to the rule above. They share a person, so they will become connected
+  scenes of one project, [People](#people-one-project-with-connected-scenes).
 - **Procedural Landscapes** lets visitors walk one region and tune its
   generation and rendering in place. Combat builds deserve their own
   experiment with a simple arena.
@@ -26,25 +27,139 @@ renumbering it or changing its address.
 
 ## Roadmap
 
-**The next experiments are about procedural humans.** Each is still one screen with one new
-idea, but builds on the shared [portrait builder](components/portraits/DESIGN.md) and may
-add to it. For now they explore generation and rendering, not games. Tiny Planet and
-Procedural Landscapes wait. People with bodies could one day live in both.
+**The next experiments are about procedural humans.** They build on the shared
+[portrait builder](components/portraits/DESIGN.md) and may add to it. **Whole bodies that move come first,**
+because together they open the way to small game-like experiments. Tiny Planet and Procedural Landscapes
+wait. People with bodies could one day live in both.
 
-Only the candlelit room of Environment is built so far. Names are provisional, and the order can change.
+Names are provisional, and the order can change.
 
-| | Experiment | Question | Needs |
+| | Step | Question or result | Needs |
 |---|---|---|---|
-| 1 | **Environment** | What makes someone look like they are really there? | |
-| 2 | **Art styles** | What does a painter keep of a face, and what do they leave out? | The candlelit room from Environment |
-| 3 | **Anatomy** | How do bone, muscle and fat make a face? | |
-| 4 | **Expressions** | How little has to move before we read a mood? | Anatomy |
-| 5 | **Lifetime** | What is someone born with, and what does life add? | Anatomy, Expressions, children's heads |
-| 6 | **Humanoids** | How far can a face go from human and still work? | Anatomy, new genome |
-| 7 | **Body** | What makes a whole person, beyond the face? | Anatomy, new genome |
-| 8 | **Dogs** | Does the system hold for animals that vary far more than we do? | Anatomy, and genes of their own |
-| Any time | **Hair** | How do strands, curls and braids fall and move? | |
-| Any time after the new genome | **Islands** | When do separated people start to look like different peoples? | New genome |
+| 1 | **Body: a rough test** | Does the carved look survive a whole figure that walks? | |
+| 2 | **People** | Portrait, Environment and Family become scenes with the same main character | |
+| 3 | **Body** | What makes a whole person, beyond the face? | The test, People |
+| 4 | **Movement** | How much of a person shows in their walk? | Body |
+| 5 | **A small game-like experiment** | One character to control in a simple place, and later several | Movement |
+
+The rest can wait without holding up any of this:
+
+| | Question | Needs |
+|---|---|---|
+| **More places for Environment** | What makes someone look like they are really there? Only the candlelit room is built | |
+| **Art styles** | What does a painter keep of a face, and what do they leave out? | The candlelit room |
+| **Anatomy** | How do bone, muscle and fat make a face? | |
+| **Expressions** | How little has to move before we read a mood? | Anatomy |
+| **Lifetime** | What is someone born with, and what does life add? | Anatomy, Expressions, children's heads |
+| **Humanoids** | How far can a face go from human and still work? | Anatomy, new genome |
+| **Dogs** | Does the system hold for animals that vary far more than we do? | Anatomy, and genes of their own |
+| **Hair** | How do strands, curls and braids fall and move? | |
+| **Islands** | When do separated people start to look like different peoples? | New genome |
+
+### People: one project with connected scenes
+
+**Decided 2026-12-30: the demos about a person merge.** People get attached to someone they made,
+and then want to do things with them. The main complaint of an early visitor was that a character
+from Portrait can't be used in Family. Merging gets harder with every new demo, so it shouldn't wait long.
+
+**One person moves between scenes.** It isn't one page with all the controls.
+
+- **One scene shows at a time,** with only its own controls, so a phone has little more to show than
+  now. The new part is a small switcher.
+- **Each scene keeps its own question, opening, look and address.** Otherwise scenes turn into
+  tabs of an editor.
+- **An unfinished scene can stay hidden** while the others are public.
+- **Old addresses lead to the matching scenes,** because Portrait, Family and Environment are published.
+
+| | |
+|---|---|
+| **One person, seen in different ways** | Portrait, Environment, Body, Movement, and later Art styles, Expressions and Lifetime |
+| **Several people** | Family |
+| **Separate experiments** | Dogs, Islands and any game. A game could still accept a person from here |
+
+**There is one main character,** the same in every scene. Portrait changes them, and the other scenes show them.
+Nobody has to return to Family after an edit.
+
+**In Family, the main character is one of the four grandparents.** The other three are strangers, who can be
+rerolled as now but not edited.
+
+- **The main character looks the same as everywhere else,** with their own age, haircut and scars. Only genes are passed on.
+  A young grandparent is fine, if the visitor made one.
+- **They have an Edit button** that leads to Portrait, in place of New person and Small change. One careless
+  click shouldn't replace someone who took an hour to make.
+- **They are easy to find.** They always belong to the same couple, and are chosen when Family opens, so their lines are lit.
+- **A change of sex** moves them to the other place in the couple, and a new stranger becomes their partner.
+- **The descendants follow an edit.** What a child inherits depends on a seed, so a change reaches only those
+  who got the changed genes.
+- **Children and grandchildren are left to chance.** They can only be rerolled, and don't appear in other scenes.
+- **A link to Family holds one whole person,** and seeds for everyone else. Links to other scenes hold only
+  the main character, so the browser should remember the family.
+
+*Later:* editing all four grandparents. It is tempting, but we don't know yet how it should work. Family should
+let any grandparent be a whole person or a seed, so that this stays possible.
+
+**Order:**
+
+1. The rough test of Body, on its own as a draft. It may fail or change a lot.
+2. Portrait and Environment merge.
+3. Family joins, with the main character as a grandparent.
+4. Body becomes a scene, and then Movement.
+
+The number of the merged project is open. It could take over 004 from the test.
+
+### Body
+
+**It starts as a rough test, `004-body`:** an average man of about 35 with short hair, a belted tunic,
+trousers and boots. He stands or walks in place on a plain floor.
+
+- **About 6 heads tall.** Real adults have 7.5. Bigger heads and hands keep faces readable and suit the look.
+- **Proportions are adjustable from the start.** Legs, arms, torso, shoulders, hands and head change separately,
+  and later age, height and frame move them together.
+- **He has joints from the start,** because adding them later means rebuilding the body.
+- **Clothes hide most of the anatomy.** Hands begin as carved mitts with a separate thumb.
+- **He uses the same people as Portrait.** The builder has to give a head and neck without the tunic, and
+  light and frame a whole figure. The pictures in the other demos must not change.
+- **The test has sliders for proportions, a close and a full view, and a plain silhouette.** The sliders
+  are for us. Visitors would later change age, weight and build.
+
+It succeeds if:
+
+1. the silhouette reads as a grown man,
+2. the head seems to belong to the body,
+3. he still looks carved while walking, with no flickering facets or collapsing joints,
+4. we want to see a second person.
+
+If the third fails, try separate carved parts that meet at the joints, like a wooden figure.
+
+**The second test is a heavy old woman in a long dress.** She is difficult in almost every way he isn't.
+After that, people should differ in outline and posture, and not only in width.
+
+What to watch:
+
+- **Adults may look like children in costume,** because 6 heads is also what a real child of six has. Broad
+  shoulders, long legs, big hands and heavy boots should prevent it.
+- **The shoulders of the bust are too narrow for a body.** They are about 1.2 head heights wide, and
+  real ones are nearer 2.
+- **A face is small on a whole figure,** so outline, posture and clothes must carry the character.
+
+**Children come later,** because they also need a head of their own. Roughly 4.5 to 5 heads would suit a child of six, and
+4 a toddler. Try such proportions early, to make sure that nothing breaks.
+
+**The body needs neither Anatomy nor the new genome.** Sex, age, weight and frame are enough to begin.
+Height has no gene yet. Unclothed bodies would need Anatomy.
+
+### Movement
+
+**The walk is made from the person,** and not from recorded clips. Leg length sets the pace, and age,
+weight and temperament shape the rest. Clips look natural sooner, but make everyone
+move alike, and some licenses don't allow the files in a public repository. They may
+suit complex actions later, such as fighting.
+
+- **Slightly stiff, weighty movement** may suit carved people better than smooth realism.
+- **Life comes from small things first:** breathing, shifting weight, turning the head, a gaze that follows.
+- **The hard part is fitting every body.** Feet slide, arms pass through bellies, and long hair cuts into shoulders.
+- **Moving faces come much later,** after Anatomy. The head stays a separate part on the neck, so
+  that they don't need a new body. Blinking would be the first step, and needs eyelids that close.
 
 ### The look of people
 
@@ -88,7 +203,7 @@ The code is on the local branch `look-experiments`, with a page for comparing th
 
 **Later:** stronger expressions, clothes and roles may add more than rendering can. A role, such as
 soldier, scholar or shepherd, would make clothes, expression and hair agree. It belongs to a
-person's life and not to their genes. Animation belongs to an experiment of its own.
+person's life and not to their genes.
 
 ### Environment
 
@@ -187,7 +302,7 @@ much harder, because it needs a smooth head, skin and real hair.
 ### Anatomy
 
 **A new foundation for the builder, and not only a cutaway to look at.** Bone, cartilage,
-muscle and fat decide where the landmarks of a face are. Animation, aging, bodies, orcs and
+muscle and fat decide where the landmarks of a face are. Moving faces, aging, unclothed bodies, orcs and
 dogs can then share the same layers, each with its own skeleton.
 
 - **It moves landmarks and doesn't simulate flesh.** The facets are still designed. This keeps
@@ -282,7 +397,6 @@ and blink.
   nose, hunger or hard winters.
 - **Humanoids** begin with elves and orcs, then horns. A single eye is the hardest test,
   because the head assumes a mirrored pair.
-- **Body** begins with a standing figure. Animating it is an experiment of its own.
 - **Dogs** keep the way genes are inherited, but need their own genes and head. A few strong
   genes really do decide much about a dog, which suits our system.
 - **Islands** split one people and let generations pass. They could produce ancestries, so that
@@ -292,7 +406,8 @@ and blink.
 
 **Every demo is one screen.** The subject and its controls are visible together, without
 scrolling the page or switching views, so that a change and its effect are seen at once.
-A row of options may slide sideways, and controls may lie over a scene.
+A row of options may slide sideways, and controls may lie over a scene. In a project with
+several scenes, this holds for each scene, and a switcher moves between them.
 
 Keep the gallery quiet and neutral. Lead with large, representative thumbnails,
 consistent typography, and one factual sentence per entry. Show the number,
