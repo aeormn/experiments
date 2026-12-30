@@ -128,8 +128,7 @@ an editor. Here half a face can go dark, and hair can melt into the background.
 - **It needs its own light,** and not a warmer version of ours, whose sky, fill and rim light
   leave nothing dark. Lit edges on hair need a source, such as a dim window behind.
 - **Shadows stay fairly crisp,** because a flame is small. Soft ones suit the snow.
-- *To test:* a close flame shades each facet unevenly, which would weaken the carved look. Try one
-  light value for each facet, crossed only by shadows. Compare both on the forehead and cheek.
+- **A close flame doesn't weaken the carved look.** Hard edges between planes and crisp shadows carry it.
 
 **Light is already separate from sculpture.** A place can bring its own, and the jaw, neck and eyelids
 catch light from a table. See the [builder notes](components/portraits/DESIGN.md#the-look). Separating
@@ -141,13 +140,12 @@ Whatever works here stays here. It isn't a reason to change the look of Portrait
 
 1. *(Done)* Separate light from sculpture. Portrait and Family look the same as before.
 2. *(Done)* Close the underside of the jaw, and give the neck a shape.
-3. Test one light value for each facet, before building any scenery. We expect it to win, because it is
-   the same rule as one tone for each facet, and flicker would make whole planes brighten and dim. The
-   forehead may look too flat right beside a flame.
-4. Build the room.
+3. *(Done)* Test one light value for each facet. There was no visible difference, not even with a close flame, so
+   light stays at every point. If skin ever looks airbrushed beside a flame, switching is a small change.
+4. Build the room, starting with the person, the flame and a plain wall that catches the person's shadow.
+   Judge that before adding scenery.
 
-*Open:* how dark the dark side may get. We suggest almost black, as long as the lit side keeps one
-eye, the nose and the mouth. The first test should show it.
+The dark side may get almost black, as long as the lit side keeps one eye, the nose and the mouth.
 
 How to judge it:
 
