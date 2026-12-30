@@ -119,7 +119,6 @@ and weather come later.
   room one eye may disappear, but the other keeps the gaze.
 - **Exposure adapts to the dark,** as our eyes do, but night still looks like night. It follows
   the lit side of the face, so that people of every skin tone lose about as much to shadow.
-- **Close the underside of the jaw first.** Light from below would show the hole.
 - Scenery is a stage seen from one side, carved like the people and quiet enough for the face
   to lead. Places to walk through belong to Procedural Landscapes.
 
@@ -141,8 +140,7 @@ Whatever works here stays here. It isn't a reason to change the look of Portrait
 **Steps for the room:**
 
 1. *(Done)* Separate light from sculpture. Portrait and Family look the same as before.
-2. Close the underside of the jaw. Look at the dark wedge in front of the ear at the same time,
-   because it shares the same points.
+2. *(Done)* Close the underside of the jaw, and give the neck a shape.
 3. Test one light value for each facet, before building any scenery. We expect it to win, because it is
    the same rule as one tone for each facet, and flicker would make whole planes brighten and dim. The
    forehead may look too flat right beside a flame.
@@ -215,7 +213,7 @@ Otherwise the builder stays, and muscles are added on top of it.
 
 **The sliders for Portrait and the work on clipping wait for this,** because both depend on
 how a head is put together. This changes the order in the design of the builder. Only the open
-jaw is closed earlier, for Environment.
+jaw was closed earlier, for Environment.
 
 ### The new genome
 

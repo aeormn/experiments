@@ -3,9 +3,10 @@
 import type { Person } from '../person';
 import { faceOf } from './face';
 import { beard, hair, stubble } from './hair';
-import { bust, ears, eyebrows, eyes, Head, skin } from './head';
+import { ears, eyebrows, eyes, Head, skin } from './head';
 import { lines, scar } from './marks';
 import { Mesh } from './mesh';
+import { neck, tunic } from './neck';
 
 export interface Bust {
   head: Head;
@@ -18,7 +19,8 @@ export function build(person: Person): Bust {
   skin(body, head, stubble(head));
   ears(body, head);
   eyebrows(body, head);
-  bust(body, head);
+  neck(body, head);
+  tunic(body, head);
   lines(body, head);
   scar(body, head);
   beard(body, head);

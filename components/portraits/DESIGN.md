@@ -35,6 +35,12 @@ scar should feel like part of someone's history, not a sticker.
   can hardly be seen.
 - **A shaved head has more planes on the skull.** Hair hides how few there are. Without it,
   the outline came to a point at the top and the back.
+- **The neck grows out of the head** in a few large planes. Two cords run from behind the ears to the
+  notch between the collarbones, the base sits further back than the head, and the back widens into the
+  shoulders. Men have a thicker neck, clearer cords and an Adam's apple. Women have a slender,
+  nearly smooth one. Weight hides cords and apple, and thinness sharpens them.
+- **The Adam's apple is no gene yet.** It follows sex, frame, weight and luck. With the new genome, a mother
+  could pass on her father's, as with beards.
 - **Everyone has a gaze.** Eyes stay bright in shadow and look at the viewer. *(Planned)* Environment
   sets its own rule for eyes in the dark.
 - **Heads are turned slightly,** because a front view hides the nose and jaw.
@@ -96,8 +102,7 @@ for planes that stand out from their mass.
   plane, and the eye socket ends in one clean edge.
 - **The dark wedge in front of the ear is mostly a flaw,** but a small one. About 80% of thin and average
   people have it from the side, at any age. It hardly shows from the usual angle, and real heads
-  have some shadow there. *Later:* look at it while closing the jaw, and leave it if it needs more
-  than a nudge.
+  have some shadow there. *Left alone:* moving the point below the ear hardly changed it.
 - **The hollow cheek is character.** From the side, it goes from 98% of thin old people to none of
   the heavy young ones. Keep it.
 - **Not a flaw:** strong contrast at the nose, eyelids, lips and corner of the forehead. Nor is the soft
@@ -251,11 +256,9 @@ Ancestries differ.
 
 ## Clipping
 
-Parts often cut through each other, such as skin through hair, and there is a hole between
-the jaw and the neck. The cause is general. Parts are built separately and kept apart by
+Parts often cut through each other, such as skin through hair. The cause is general. Parts are built separately and kept apart by
 fixed distances. Hair is placed only at a few points, so it can cut through the head between
-them. The underside of the head was never closed. From behind, a shaved skull also ends in a jagged edge
-over the neck.
+them. Head and neck are already one closed skin, which ends inside the collar.
 
 *(Planned)* General rules instead of one fix for each case:
 
@@ -263,7 +266,7 @@ over the neck.
    inward, so it can't come through.
 2. **Build in layers.** Each part is pushed outside everything beneath it, also between its
    points.
-3. **Join the neck to the jaw,** and limit turning to about 70° to each side.
+3. **Limit turning** to about 70° to each side.
 4. **Check automatically.** Generate hundreds of people, measure where parts cross, and look
    at the worst.
 
@@ -295,6 +298,9 @@ saves to protect could only add them at the end.
 ## Known weaknesses
 
 - Parts cut through each other. See *Clipping*.
+- **Eyes have tiny gaps at the corners,** between the eye and its lids, seen from above or from the
+  side. They pass for eyeliner on a dark background, but a bright one would show through. Close them
+  before the snowy field.
 - Long hair can look stringy behind the neck, especially when coily.
 - Age lines sometimes look drawn on rather than carved.
 - Several bold features at full strength can become caricature.
@@ -318,6 +324,7 @@ saves to protect could only add them at the end.
 - [text.ts](text.ts): a whole character as about 300 letters, for links and files.
 - [face.ts](model/face.ts): turns a body and a life into measurements and colors.
 - [head.ts](model/head.ts): landmarks, facets and what each measurement moves.
+- [neck.ts](model/neck.ts): the neck and the tunic.
 - [hair.ts](model/hair.ts), [marks.ts](model/marks.ts): hair and beards; scars and age
   lines.
 - [light.ts](light.ts): what shines on a person, and the default light.

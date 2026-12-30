@@ -6,7 +6,6 @@
  * The eyes are at a height of 0, the chin near -1.15 and the crown near 1.17.
  */
 
-import { noise } from '../rng';
 import type { Measure, Rgb } from '../traits';
 import type { Face } from './face';
 import { blend, tone, type Mesh, type Paint, type Part } from './mesh';
@@ -523,39 +522,4 @@ export function eyebrows(mesh: Mesh, head: Head): void {
       mesh.polygon(ordered[ordered.length - 1], paint(3));
     });
   }
-}
-
-/** Neck, shoulders and a linen tunic with a folded, open collar. */
-export function bust(mesh: Mesh, head: Head): void {
-  const { face } = head;
-  const base = face.male ? 0.435 : 0.335;
-  const neck = base * (1 + 0.1 * face.m('neck') + 0.05 * face.m('fat'));
-  const wide = (face.male ? 1.38 : 1.13) * (1 + 0.08 * face.m('shoulders') + 0.04 * face.m('fat'));
-  const sides = 14;
-  type Ring = [y: number, z: number, w: number, d: number];
-  const ring = ([y, z, w, d]: Ring, grow = 0, dip = 0): V3[] =>
-    Array.from({ length: sides }, (_, k) => {
-      const angle = ((k + 0.5) / sides) * Math.PI * 2;
-      const front = Math.cos(angle);
-      return [Math.sin(angle) * (w + grow), y - dip * Math.max(0, front) ** 3, z + front * (d + grow)];
-    });
-  const throat: Ring[] = [
-    [-0.35, -0.2, neck * 1.1, neck * 1.05], [-1.08, -0.12, neck, neck * 1.0], [-1.42, -0.17, neck * 1.1, neck * 1.05],
-    [-1.6, -0.2, neck * 1.55, neck * 1.2], [-1.78, -0.2, neck * 1.7, neck * 1.2],
-  ];
-  // The jaw covers the top of the neck.
-  const open = [0.6, 0.82, 0.97, 1];
-  // Rings go down, so the order is turned around to face outward.
-  const outside = (rings: V3[][]) => rings.map((r) => [...r].reverse());
-  mesh.loft(outside(throat.map((r) => ring(r, 0, 0.05))), (r, k) => ({ color: face.skin, part: 'build', open: open[r], vary: face.quirk(700 + r * 20 + k) }));
-
-  const collar: Ring = [-1.56, -0.2, neck * 1.42, neck * 1.2];
-  const cloth: Ring[] = [collar, [-1.7, -0.22, lerp(neck * 1.6, wide, 0.52), 0.53], [-1.92, -0.2, wide * 0.94, 0.62], [-2.25, -0.17, wide * 1.02, 0.7], [-3, -0.15, wide * 1.0, 0.76]];
-  const seed = 800;
-  mesh.loft(outside(cloth.map((r, i) => ring(r, 0.04, i === 0 ? 0.2 : i === 1 ? 0.12 : 0))), (r, k) => ({
-    color: tone(face.cloth, 1 + 0.05 * noise(seed, r * 20 + k)), part: 'build', vary: noise(seed, r * 20 + k), shade: r === 0 ? 0.92 : 1,
-  }));
-  const [y, z, w, d] = collar;
-  const fold = [ring([y - 0.05, z, w, d], -0.05, 0.2), ring([y + 0.08, z, w, d], -0.01, 0.2), ring([y + 0.085, z, w, d], 0.06, 0.2), ring([y - 0.05, z, w, d], 0.14, 0.2)];
-  mesh.loft(outside(fold), (r, k) => ({ color: face.trimColor, part: 'build', vary: noise(9, r * 20 + k), shade: r === 0 ? 0.6 : 1 }));
 }
