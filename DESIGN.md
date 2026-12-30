@@ -137,6 +137,7 @@ dogs can then share the same layers, each with its own skeleton.
   the carved look and the speed, and scars and hair stay attached.
 - **Temperament separates from anatomy.** Both use the same measurements now, so a sad
   expression partly cancels a brow that was stern from birth. Muscles should act on top of bone.
+- **Aim for a closed solid.** It removes many visible gaps, and [3D printing](#3d-export) needs it.
 
 Start with a prototype of one head. It replaces the current builder only if:
 
@@ -180,6 +181,35 @@ genes fixed. A human ancestry mostly shifts the odds.
 - Rebuilding slows down over many generations, so some genomes should be saved along the way.
 - Changing the generator or an ancestry changes everyone rebuilt from it. A saved game has to
   keep the version it began with.
+
+### 3D export
+
+**Part of Portrait, and not an experiment of its own.** You make someone, and can take them
+with you as a model and not only as a picture. It comes in three steps:
+
+| Step | For | When |
+|---|---|---|
+| 1. **A model file** (GLB) | Blender, Godot, and Unity with a free package | Any time |
+| 2. **A printable bust** (STL, then 3MF for color) | 3D printers | After Anatomy |
+| 3. **A face that moves** | Games and animation | After Expressions. A skeleton follows with Body |
+
+**The model file**
+
+- Skin, hair, beard, eyes and clothes are separate, named parts, so each can get another material.
+- It also contains the character. Dropping it back into Portrait restores the person.
+- **The look travels only partly.** Facets, colors, blush and painted creases are baked into the
+  colors. Matte skin and bright eyes become ordinary materials, and the main light can come
+  along as a lamp. The cool rim and the exact shadows come from our own shader and stay behind.
+- A ready-made Blender scene or Godot shader could match the look exactly. That waits for
+  Environment, which changes the light.
+- Oil portraits stay pictures, because their strokes are made for one view.
+
+**The printable bust** needs one closed solid. Now the parts are separate surfaces that cut
+through each other, and some are open. It also needs a flat base, a real size, and hair thick
+enough not to snap.
+
+**The face that moves** carries the movements from Expressions, so that a game can make it smile
+and blink.
 
 ### Later experiments
 
