@@ -3,6 +3,7 @@
 import './style.css';
 import { COLORS, flowsOf, grandparentOf, isSilent, mainSource, mixedIn, nameOf, shareOf } from './copies';
 import { castFamily, inheritAgain, isGrandchild, isGrandparent, peopleOf, PLACES, rerollPart, rerollStranger, roleOf, SIDES, type Family, type Relative, type Side } from './family';
+import { drawGenome, geneAt, meaningOf, sharesOf } from './genome';
 import { decode, encode } from './link';
 import { redsOf } from '../../../components/portraits/genes';
 import { writeGenome } from '../../../components/portraits/genetics';
@@ -40,6 +41,9 @@ const groupOf = (id: GeneTrait) => GROUPS.find(({ topics }) => topics.some((t) =
 const FEATURE: Partial<Record<Part, GeneTrait>> = { skin: 'freckles', build: 'frame', hair: 'hairColor', beard: 'beardGrowth' };
 const topicOf = (part: Part): Topic | undefined => TOPICS.get(FEATURE[part] ?? (part as GeneTrait));
 
+/** For screen readers, since a grandparent is known by color. */
+const COLOR_NAMES = ['blue', 'green', 'purple', 'yellow'];
+
 /** The family a first visit opens on, and a grandson whose nose has a clear history. */
 const OPENING = 13;
 const OPENING_PERSON = 9;
@@ -63,6 +67,8 @@ function start(studio: Studio): void {
   /** The person that the panel is about. */
   let current = first?.chosen ?? OPENING_PERSON;
   let chosen: GeneTrait = 'nose';
+  /** Small screens show either the copies of a feature or the genome. Others have room for both. */
+  let genomeOpen = false;
   /** Shows everyone at one age, so that wrinkles and grey hair don't hide what they share. */
   let sameAge = false;
   /** The family as last opened or made, to go back to. */
@@ -70,6 +76,7 @@ function start(studio: Studio): void {
   /** Earlier states, with who was chosen, so that undo shows what it changes. */
   const history: { text: string; origin: string }[] = [];
 
+  const genome = document.querySelector<SVGSVGElement>('#genome')!;
   const state = () => encode(family, current);
   const save = () => window.history.replaceState(null, '', `#${state()}`);
   const shown = (who: Relative): Person => (sameAge ? relive(who, { age: { v: 0, s: SAME_AGE } }) : who);
@@ -239,11 +246,20 @@ function start(studio: Studio): void {
     for (const id of ['new', 'part']) $(id).hidden = !isGrandparent(current);
     $('again').hidden = isGrandparent(current);
     const group = groupOf(chosen);
-    $('groups').replaceChildren(...GROUPS.map((g) => tab(g.title, g === group, `group ${g.title}`, () => choose(g.topics[0].id))));
+    $('groups').replaceChildren(...GROUPS.map((g) => tab(g.title, g === group, `group ${g.title}`, () => {
+      genomeOpen = false;
+      choose(g.topics[0].id);
+    })), tab('Genome', genomeOpen, 'group Genome', () => {
+      genomeOpen = true;
+      render();
+    }));
+    $('panel').classList.toggle('genome-open', genomeOpen);
     $('traits').replaceChildren(...group.topics.map(({ id, tab: text }) => tab(text, id === chosen, `trait ${id}`, () => choose(id))));
     $('copies').replaceChildren(...SIDES.map(isGrandparent(current) ? carried : inherited));
     renderBar();
     $('remark').textContent = remark();
+    // It takes the room that the rest leaves.
+    renderGenome();
     $<HTMLButtonElement>('undo').disabled = history.length === 0;
     $<HTMLButtonElement>('reset').disabled = encode(family, 0) === encode(decode(origin)!.family, 0);
     if (focused) document.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
@@ -272,6 +288,30 @@ function start(studio: Studio): void {
     $('bar').setAttribute('aria-label', parts.map((part) => part.dataset.percent).join(' and '));
     $('measure').textContent = summed ? 'Share of the genes' : 'How much shows';
   }
+
+  function renderGenome(): void {
+    const { clientWidth: width, clientHeight: height } = genome;
+    if (!width || !height) return;
+    const person = people[current];
+    genome.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    genome.innerHTML = drawGenome(person, chosen, width, height);
+    const shares = sharesOf(person).flatMap((share, index) => (share ? [`${Math.round(share * 100)}% from the ${COLOR_NAMES[index]} ${role(index).toLowerCase()}`] : []));
+    genome.setAttribute('aria-label', `Genome, ten pairs of chromosomes: ${shares.join(', ')}`);
+  }
+  const geneUnder = (event: MouseEvent) => {
+    const box = genome.getBoundingClientRect();
+    return geneAt(people[current], event.clientX - box.left, event.clientY - box.top, box.width, box.height);
+  };
+  genome.addEventListener('click', (event) => {
+    const gene = geneUnder(event);
+    if (gene) choose(gene.id);
+  });
+  genome.addEventListener('pointermove', (event) => {
+    const gene = geneUnder(event);
+    genome.style.cursor = gene ? 'pointer' : '';
+    $('gene').textContent = gene && event.pointerType === 'mouse' ? `${TOPICS.get(gene.id)!.noun}: ${meaningOf(people[current], gene)}` : '';
+  });
+  genome.addEventListener('pointerleave', () => ($('gene').textContent = ''));
 
   /** A small copy of someone's portrait in the tree, ringed in their color if they are a grandparent. */
   function face(index: number): HTMLCanvasElement {
@@ -384,6 +424,7 @@ function start(studio: Studio): void {
   render();
   // Filling the panel can resize the tree again, so wait for the next frame.
   new ResizeObserver(() => requestAnimationFrame(renderTree)).observe($('tree'));
+  new ResizeObserver(() => requestAnimationFrame(renderGenome)).observe(genome);
   // A link this version can't read must not stay in the address, or it would be shared again.
   if (!first && location.hash) save();
 }

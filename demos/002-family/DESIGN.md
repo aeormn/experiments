@@ -37,6 +37,19 @@ here, and deliberate design belongs in [Portrait](../001-portrait/DESIGN.md).
   those who got each copy instead.
 - **Features that add up from many genes,** such as skin tone, have no copy that wins. Their
   bar shows the share of the genes from each grandparent.
+- **The whole genome is in the panel,** as ten pairs of chromosomes, with the father's half on
+  the left. Each gene has the color of the grandparent it came from. A grandparent has one
+  color, a parent two, and a grandchild is a mosaic: 6% to 42% can come from one grandparent.
+  - The genes of the chosen feature swell and brighten. A nose is one block that mostly travels
+    whole, and skin tone is scattered. Clicking a gene chooses its feature.
+  - **It shows the data itself.** Each gene is a row of four cells, which spell its version in
+    binary: a light cell is a 1. So every grandparent has their own pattern, a reroll visibly
+    changes it, and a stretch of a grandchild has the same pattern as the grandparent it came
+    from. Genes are copied, not blended.
+  - Pointing at a gene says what it means, such as "nose: hooked" or "skin tone: 12 of 15".
+  - Chromosomes look grown and not drawn with a ruler, with pinches and bends. These mean
+    nothing. Spare genes are faint, and the Y is short because the rest of it is silent.
+  - Small screens have a tab for it, in place of the faces and the bar.
 - **A feature can split.** Strands cross over, so a child can get the shape of a nose from one
   grandparent and its details from another. The panel adds a second, small face.
 - **Sex is inherited too.** Inheriting again can turn a son into a daughter. The
@@ -60,18 +73,13 @@ here, and deliberate design belongs in [Portrait](../001-portrait/DESIGN.md).
 
 ## Planned
 
-**The whole genome.** Ten pairs of chromosomes, painted in the colors of the four
-grandparents. A grandparent has one color, a parent two, and a child is a mosaic. Pointing at
-a gene shows its feature, and pointing at a face shows its genes. On a reroll, the strands of
-the parents visibly cross over and form the new one. A small change lights up its part.
-
 **Ages.** **Same age** stays for now. Once
 [children have a head of their own](../../components/portraits/DESIGN.md), the grandchildren
 can differ more in age, some grown and some not.
 
 ### Open questions
 
-- Do both the genome and ten faces fit on a phone?
+- Would it help to see the strands of the parents cross over? It could also get annoying.
 - Is it clear enough which features a small change touched?
 
 ### Later
@@ -106,6 +114,9 @@ A dynasty simulator belongs in its own experiment.
 
 - **Marking who changed after a reroll.** The glow was annoying and covered the faces. A face
   that changes in place is easy to notice.
+- **Marking the part of the genome that a small change touched.** The face speaks for itself.
+- **A switch between inheritance and data in the genome.** Together they show that a pattern
+  and its color travel as one. Shades instead of binary would show only five or six versions.
 - **A switch to shave everyone.** Not worth another button.
 - **Choosing copies.** Editing the genes of grandparents and routing single copies to the
   children took too many labels and controls, and nobody could tell what they would do.
@@ -130,6 +141,7 @@ A dynasty simulator belongs in its own experiment.
   version in link.ts when a change would give old links different people. They then
   open the first family instead of being misread.
 - [family.ts](src/family.ts): three generations grown from seeds, and the rerolls.
+- [genome.ts](src/genome.ts): the picture of the chromosomes.
 - [copies.ts](src/copies.ts): names, colors and origins of single copies.
 - Genetics and drawing are in the
   [portrait builder](../../components/portraits/DESIGN.md).

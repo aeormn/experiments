@@ -64,11 +64,11 @@ body { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(340px
 #chance { display: flex; gap: 6px; }
 #chance button { flex: 1; }
 [hidden] { display: none !important; }
-#groups { display: grid; grid-template-columns: repeat(4, auto); border-bottom: 1px solid var(--line); }
+#groups { display: grid; grid-auto-flow: column; border-bottom: 1px solid var(--line); }
 #groups button { padding: 8px 4px; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--quiet); margin-bottom: -1px; }
 #groups button[aria-pressed='true'] { color: var(--ink); border-color: var(--warm); }
 #traits { display: flex; flex-wrap: wrap; gap: 2px; }
-#traits button { padding: 5px 8px; background: none; color: var(--quiet); }
+#traits button { padding: 5px 6px; background: none; color: var(--quiet); }
 #traits button[aria-pressed='true'] { color: var(--ground); background: var(--warm); }
 @media (hover: hover) { #groups button:hover, #traits button[aria-pressed='false']:hover { color: var(--ink); background: none; } }
 
@@ -96,8 +96,14 @@ section:last-child .heirs { justify-content: flex-end; }
 #bar:not(.summed) span:last-child { justify-content: flex-end; padding: 0 10px 0 0; }
 #bar.summed { font-size: 15px; }
 @container (max-width: 34px) { #bar.summed span::before { content: none; } }
-#remark { margin-top: 12px; }
-#remark:empty { display: none; }
+#remark { margin-top: 8px; min-height: 1.3em; }
+/* The whole genome. Small screens have a tab for it. */
+#groups [data-key='group Genome'] { display: none; }
+#map { display: flex; justify-content: space-between; margin-top: 8px; font-size: 14px; color: var(--quiet); }
+#gene { color: var(--ink); }
+#genome { display: block; flex: 1 1 0; width: 100%; min-height: 0; max-height: 250px; margin-top: 6px; }
+#genome polygon { stroke-width: 0.6; stroke-linejoin: round; }
+#genome text { font-size: 11px; text-anchor: middle; fill: var(--quiet); pointer-events: none; }
 footer { display: flex; gap: 6px; }
 footer button { flex: 1 1 auto; padding-inline: 6px; }
 footer { border-top: 1px solid var(--line); padding-top: 14px; }
@@ -105,8 +111,13 @@ footer { border-top: 1px solid var(--line); padding-top: 14px; }
 @media (max-height: 779px) {
   #tree { --gap: 32px; }
   #panel { gap: 10px; padding-block: 12px; }
-  #copies { min-height: 190px; }
-  .face { --size: 80px; }
+  #copies { min-height: 166px; }
+  .face { --size: 60px; }
+  section > .face { margin-bottom: 4px; }
+  #story { padding-top: 0; }
+  #measure { margin-top: 6px; }
+  #bar { height: 36px; }
+  #remark, #map { margin-top: 4px; }
   footer { padding-top: 10px; }
 }
 
@@ -142,11 +153,16 @@ footer { border-top: 1px solid var(--line); padding-top: 14px; }
   section:last-child .heirs { justify-content: flex-start; }
   .also .face { --size: 22px; border-width: 2px; }
   .heirs .face { --size: 30px; }
-  #story { flex: none; padding-top: 2px; }
+  #story { flex: none; height: 157px; padding-top: 2px; }
+  #groups [data-key='group Genome'] { display: block; }
+  #map, #genome { display: none; }
+  .genome-open #story > * { display: none; }
+  .genome-open #story > #genome { display: block; max-height: none; margin: 4px 0 0; }
+  .genome-open #groups [aria-pressed='true']:not([data-key='group Genome']) { color: var(--quiet); border-color: transparent; }
   #measure { margin: 2px 0 3px; }
   #bar { height: 30px; font-size: 16px; }
   #bar.summed { font-size: 13px; }
-  #remark, #remark:empty { display: block; margin-top: 4px; height: 1.2em; }
+  #remark { margin-top: 4px; min-height: 1.2em; }
   footer { border: 0; padding: 0; }
   footer button { padding-block: 6px; }
 }
@@ -174,6 +190,7 @@ footer { border-top: 1px solid var(--line); padding-top: 14px; }
   #family header button { padding-block: 3px; font-size: 13px; }
   #panel { --side: 12px; padding-block: 6px; }
   #groups button, #traits button { padding-block: 3px; }
+  #story { flex: 1; min-height: 157px; height: auto; }
   footer { margin-top: auto; }
 }
 

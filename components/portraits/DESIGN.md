@@ -9,11 +9,10 @@ strategy game might one day. The rules for components are in the
 
 ## Order of work
 
-1. Show the whole genome in [Family](../../demos/002-family/DESIGN.md).
-2. Replace the pictures in [Portrait](../../demos/001-portrait/DESIGN.md) with sliders.
-3. Stop parts from cutting through each other. See *Clipping*.
-4. Give the editor saved images and the first attire.
-5. Connect the two with **See their children** and **Open in editor**.
+1. Replace the pictures in [Portrait](../../demos/001-portrait/DESIGN.md) with sliders.
+2. Stop parts from cutting through each other. See *Clipping*.
+3. Give the editor saved images and the first attire.
+4. Connect the two with **See their children** and **Open in editor**.
 
 ## What belongs here
 
