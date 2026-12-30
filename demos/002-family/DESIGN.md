@@ -28,8 +28,6 @@ here, and deliberate design belongs in [Portrait](../001-portrait/DESIGN.md).
     small change stays small.
   - Parents and children **inherit again**: the same person in the same place, with a new
     draw from both parents.
-- **Everyone who changed lights up for a moment,** so one reroll can be followed down the
-  family.
 - **Each grandparent has one color,** always visible as their frame. Everything that came from
   them has it too: the lines, the strip under a face, and the bar in the panel.
 - **One feature is followed at a time.** The strip under a face shows whose copies it is made
@@ -45,7 +43,10 @@ here, and deliberate design belongs in [Portrait](../001-portrait/DESIGN.md).
   parents stay a man and a woman.
 - **Only genes change.** Age and haircut stay, or they would hide what the genes did. Lives
   are plain: average weight, no scars or moods, hair swept back to show the ears and the
-  hairline, and stubble where it grows.
+  hairline.
+- **Men wear the beard they can grow,** kept short. It runs from nothing, through a chin beard,
+  to dense and high on the cheeks, and fills in during the twenties. A dense one hides the jaw,
+  as it would in life.
 - **The family opens at real ages.** Same age shows everyone at 30, because wrinkles and grey
   hair hide what the grandparents passed on.
 - A click on someone chooses them. A click on the face of the person already chosen picks
@@ -63,11 +64,6 @@ here, and deliberate design belongs in [Portrait](../001-portrait/DESIGN.md).
 grandparents. A grandparent has one color, a parent two, and a child is a mosaic. Pointing at
 a gene shows its feature, and pointing at a face shows its genes. On a reroll, the strands of
 the parents visibly cross over and form the new one. A small change lights up its part.
-
-**Natural beards.** Everyone has stubble now, which hides how beards are inherited. Let them
-grow as the genes allow, but keep them short, because a full beard hides the jaw and mouth.
-Nearly beardless men should also be more common. See the
-[portrait builder](../../components/portraits/DESIGN.md).
 
 **Ages.** **Same age** stays for now. Once
 [children have a head of their own](../../components/portraits/DESIGN.md), the grandchildren
@@ -101,13 +97,16 @@ A dynasty simulator belongs in its own experiment.
 
 - A small change can be hard to spot, especially when it is in the eyes or cheeks. It can
   also reach no one.
-- The colors stand for people, but a visitor still has to notice that the frames, lines and
-  bars belong together.
+- The colors could be clearer. They stand for people, but a visitor still has to notice that
+  the frames, lines and bars belong together.
 - The lines don't tell the two copies of a grandparent apart. Only the panel does.
 - Coloring is easier to trace than the shape of the face.
 
 ## Decided against
 
+- **Marking who changed after a reroll.** The glow was annoying and covered the faces. A face
+  that changes in place is easy to notice.
+- **A switch to shave everyone.** Not worth another button.
 - **Choosing copies.** Editing the genes of grandparents and routing single copies to the
   children took too many labels and controls, and nobody could tell what they would do.
 - **Rerolling one half of a child, or one feature of a grandparent.** The button stood beside

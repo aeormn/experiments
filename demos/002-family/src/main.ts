@@ -197,17 +197,6 @@ function start(studio: Studio): void {
     }
     $('lines').innerHTML = `<g class="quiet">${quiet.join('')}</g><g>${lit.join('')}</g>`;
   }
-  /** Marks everyone who changed, unless the whole family is new. */
-  function flash(earlier: readonly string[]): void {
-    const changed = people.map((person, index) => earlier[index] !== portraitKey(person));
-    tree.forEach(({ button }, index) => {
-      button.classList.remove('changed');
-      if (!changed[index] || !changed.includes(false)) return;
-      void button.offsetWidth;
-      button.classList.add('changed');
-    });
-  }
-
   // Changes
 
   function render(): void {
@@ -216,7 +205,6 @@ function start(studio: Studio): void {
   }
   /** Every change passes through here, and can be undone. */
   function commit(next: Family, fresh = false): void {
-    const earlier = people.map(portraitKey);
     history.push({ text: state(), origin });
     if (history.length > 200) history.shift();
     family = next;
@@ -224,7 +212,6 @@ function start(studio: Studio): void {
     if (fresh) origin = state();
     save();
     render();
-    flash(earlier);
   }
   function select(index: number): void {
     current = index;
@@ -335,6 +322,7 @@ function start(studio: Studio): void {
   function remark(): string {
     const { body, genome, life } = people[current];
     if (chosen === 'beardGrowth' && !body.male) return 'She carries these genes, but they show only in men.';
+    if (chosen === 'beardGrowth' && life.age.s < 26 && !sameAge) return 'His beard is still growing in.';
     if (chosen === 'hairLoss' && !body.male) return 'Women carry these genes, but they show much less.';
     if (chosen === 'hairColor' && redsOf(genome) === 1) return 'One red copy shows only in a beard. Red hair takes two.';
     if (chosen === 'freckles' && body.tone > 0.45) return 'Dark skin hides freckles.';
@@ -357,12 +345,10 @@ function start(studio: Studio): void {
   function restore(text: string): void {
     const past = decode(text);
     if (!past) return;
-    const earlier = people.map(portraitKey);
     ({ family, chosen: current } = past);
     people = peopleOf(family);
     save();
     render();
-    flash(earlier);
   }
   function undo(): void {
     const last = history.pop();

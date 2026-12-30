@@ -380,8 +380,8 @@ export function beard(mesh: Mesh, head: Head): void {
   if (face.trim !== 'moustache') {
     PATCHES.forEach((names, i) => {
       const grows = (name: Name) => growth[name] !== undefined && covers(face, name) > 0.5;
-      // A patch that stretched to a bare corner of the jaw would stick out as a sliver.
-      if (names.filter(grows).length * 2 <= names.length || (names.includes('j5') && !grows('j5'))) return;
+      // A triangle that stretched to a bare corner would stick out as a spike.
+      if (names.length === 3 ? !names.every(grows) : names.filter(grows).length * 2 <= names.length) return;
       for (const side of [1, -1] as const) {
         const corners = names.map((name) => grow(name, side));
         if (side === -1) corners.reverse();

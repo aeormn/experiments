@@ -121,7 +121,8 @@ export function grow(genome: Genome, { age, seed }: { age: number; seed: number 
     },
     beard: {
       color: color.beard,
-      density: male ? amountOf(genome, 'beardDensity') * smooth(beardStarts, beardStarts + 9, age) : 0,
+      // Steeper than the genes, so that some men hardly grow a beard and others grow a dense one.
+      density: male ? smooth(0.1, 0.9, amountOf(genome, 'beardDensity')) * smooth(beardStarts, beardStarts + 9, age) : 0,
       reach: amountOf(genome, 'beardReach'),
     },
   };

@@ -81,8 +81,8 @@ function lifeAt(lives: number, index: number): Life {
     scar: named('scar', 'none'),
     // Shows the ears and the hairline.
     cut: named('cut', 'swept back'),
-    // Shows where a beard grows, without hiding the jaw.
-    trim: named('trim', 'stubble'),
+    // Everyone wears what grows, kept short.
+    trim: named('trim', 'short'),
     dye: named('dye', 'none'),
   };
 }

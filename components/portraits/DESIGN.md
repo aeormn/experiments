@@ -150,8 +150,9 @@ What grows is genetic. What is done with it is life.
 Growth limits style: a full beard on sparse growth covers only the chin, and one on a
 man of 18 hardly shows. Beards start at the chin and reach the cheeks last.
 
-*(Planned)* **Beards should vary more.** Among 300 older men, only about 5% had less than a
-quarter of the full density, so men who can hardly grow a beard are too rare.
+**Beards vary a lot.** Growth responds steeply to its genes, so a small difference in genes
+can show clearly. Of 500 older men, about 10% grow almost nothing, and 30% a dense beard.
+Ancestries differ.
 
 ## Skin and marks
 
