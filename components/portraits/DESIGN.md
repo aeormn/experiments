@@ -35,12 +35,17 @@ scar should feel like part of someone's history, not a sticker.
   can hardly be seen.
 - **A shaved head has more planes on the skull.** Hair hides how few there are. Without it,
   the outline came to a point at the top and the back.
-- **Everyone has a gaze.** Eyes stay bright in shadow and look at the viewer.
+- **Everyone has a gaze.** Eyes stay bright in shadow and look at the viewer. *(Planned)* Environment
+  sets its own rule for eyes in the dark.
 - **Heads are turned slightly,** because a front view hides the nose and jaw.
 - **Expressions are slight** and part of the person. They have no control.
 
 The look came from an earlier Rust version. Its painterly style was left out for
 now. The geometry and code here are new.
+
+*(Planned)* **Light becomes separate from the sculpture,** so that Environment can bring its own. The
+light described here stays the default, and pictures made with it must not change. See
+[Environment](../../DESIGN.md#environment).
 
 ## Large masses and small planes
 

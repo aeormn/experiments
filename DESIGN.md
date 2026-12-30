@@ -89,7 +89,7 @@ You put a person in a place. The light, the background and the air all follow fr
 | **Background** | Plaster wall, beam, edge of a table | Low hills, a few bare trees | Layers of trunks, a bright field behind |
 | **Movement** | Flickering light and shadow | Falling snow | Patches of light drifting over the face |
 | **Its own slider** | Distance of the candle | Heaviness of the snow | Height of the sun |
-| **Hardest part** | Dark skin and hair stay readable | Pale skin and white hair stand out | Patches of light don't look like stains |
+| **Hardest part** | Hiding much of a face without losing the person | Pale skin and white hair stand out | Patches of light don't look like stains |
 
 **Build them in this order.** The room has the simplest background and the hardest light, so it
 shows soonest whether the look of people and the light work together. More places, times of day
@@ -103,11 +103,30 @@ and weather come later.
 - **The place leaves signs on the person,** such as snow on hair and shoulders, or a nose red
   from cold. They aren't saved with the person. Attire comes later.
 - **Eyes follow the scene.** They partly ignore light now, and would seem to glow in the dark.
-  They stay a little brighter than the skin around them, so that they can be read.
-- **Exposure adapts to the dark,** as our eyes do, but night still looks like night.
+  They stay a little brighter than the skin around them, so that they can be read. In the
+  room one eye may disappear, but the other keeps the gaze.
+- **Exposure adapts to the dark,** as our eyes do, but night still looks like night. It follows
+  the lit side of the face, so that people of every skin tone lose about as much to shadow.
 - **Close the underside of the jaw first.** Light from below would show the hole.
 - Scenery is a stage seen from one side, carved like the people and quiet enough for the face
   to lead. Places to walk through belong to Procedural Landscapes.
+
+**The candlelit room may hide much of a face.** Portrait shows nearly everything, because it is
+an editor. Here half a face can go dark, and hair can melt into the background.
+
+- **It needs its own light,** and not a warmer version of ours, whose sky, fill and rim light
+  leave nothing dark. Lit edges on hair need a source, such as a dim window behind.
+- **Shadows stay fairly crisp,** because a flame is small. Soft ones suit the snow.
+- *To test:* a close flame shades each facet unevenly, which would weaken the carved look. Try one
+  light value for each facet, crossed only by shadows. Compare both on the forehead and cheek.
+
+**Light separates from sculpture first.** One shader now mixes light with the way people are drawn,
+and some shade is painted into the head as if light always came from above. Creases such as
+nostrils stay dark, but the underside of the jaw must be able to catch light from a table.
+Portrait and Family have to look exactly as they do now afterwards. Separating the way people are
+drawn waits for Art styles.
+
+Whatever works here stays here. It isn't a reason to change the look of Portrait.
 
 How to judge it:
 
@@ -119,7 +138,22 @@ How to judge it:
 
 One experiment with a few well-developed styles. **Oil comes first,** and the next style waits
 until it looks good. The aim is a dark, warm portrait in the manner of the 17th century, with
-thick paint in the light and thin paint in the shadows. Chalk could be second.
+thick paint in the light and thin paint in the shadows.
+
+**The visitor limits the number of strokes.** With about 40, the painter manages a few masses and one
+eye. With 2,000, a finished portrait. What goes first and what stays is the answer to our question.
+
+- **Strokes go where they matter for this person.** The builder already knows which features are
+  unusual. A hooked nose gets attention, and a plain ear gets three strokes or none.
+- **Strokes may cross facets** and leave small ones out, but the large masses stay. Only the
+  person must remain recognizable, not the carving.
+- **A painter also chooses the light, the pose and the crop,** so a style may bring its own.
+
+*The test:* at how few strokes can you still pick the person out of a lineup?
+
+**Woodcut is the likely second style.** Flat planes turn naturally into areas of parallel cuts, and it
+is as far from oil as possible. Charcoal or chalk could follow. Tempera and early Renaissance
+portraits want even light, not the candlelit room.
 
 The results are still pictures. Strokes follow the planes of the face, because the builder
 knows its shape, light and parts. A filter over a finished image can't do that.
