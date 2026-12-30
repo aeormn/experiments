@@ -13,12 +13,12 @@ The family it once opened on is now [an experiment of its own](../002-family/DES
 
 - **One person fills the page,** beside the panel on a desktop and above it on a
   phone. A large face makes the strongest impression.
-- **The page never scrolls.** Features form groups, with one set of options visible at
-  a time. On small screens the options are a row that slides sideways.
-- Click a feature on the face, or choose it in the panel. Options are drawn on that
-  same person, so a nose is judged in context.
-- Randomize a feature or the person. A locked feature survives both.
-- Undo steps back one change. Reset returns to the person as last randomized or opened.
+- **The page never scrolls.** Features form groups, and one feature is open at a time.
+- Click a feature on the face, or choose it in the panel.
+- **New person** and **Small change** work as in [Family](../002-family/DESIGN.md). A small
+  change nudges a face you almost like. A single feature can be randomized too, and a locked
+  one survives all three.
+- Undo steps back one change. Reset returns to the last new or opened person.
 - The address holds the whole character, so it doesn't depend on how strangers are made.
 
 ## The controls
@@ -26,37 +26,24 @@ The family it once opened on is now [an experiment of its own](../002-family/DES
 **They edit the genome without mentioning genes.** It is the friendly way to do what
 [Family](../002-family/DESIGN.md) shows in full. The controls speak of features, such as a hooked nose.
 
-- **Choosing a shape sets both copies** of its gene, so children reliably inherit it.
-  Untouched features keep what they hide.
-- **Strength moves the weak genes** behind a shape. They reach from
-  barely visible to well beyond the design.
-- **Fine-tuning** *(later)* offers the weak genes one by one, such as the height of the bridge.
-- **Side effects are shown, not hidden.** The pictures include them. A control that does little, such as freckles on very dark
-  skin, stays available and says why.
-- **Nothing is called "natural".** A generated nose is a mix, so the closest shape is
-  marked only when it is clear. Later, each feature can
-  return to the face you started with.
-- **Age is pictured** at 20, 40, 60 and 80, and the slider reaches the years between.
-- **Genes that don't show yet,** such as hair loss at 20, are pictured at an age when
-  they do.
+- **What comes in amounts has sliders,** two to four for each feature of the face. They are a
+  selection from 45 measurements, and chance varies the rest. Their ends have no names, so
+  that moving them is a discovery.
+- **What comes in kinds has named buttons,** such as haircuts and scars. There are no pictures:
+  they took the room of the face and gave the answers away.
+- **A slider moves only the weak genes of one measurement,** so nothing else changes. They do
+  little for most people, but their rare extremes reach any face from any other.
+- **Both copies change,** so children inherit it from either. An extreme setting is passed on
+  more weakly than a designed shape: with an ordinary partner, less than half of it.
+- **Sliders of colors show the colors** on their track. If the track has one color, the slider
+  does nothing for this person, such as gold in blue eyes.
+- **A control that does little says why,** such as freckles on very dark skin, or hair loss at 20.
 
 The groups separate what grows from what is done with it: **Shape, Features, Skin** and
 **Hair** are genes. **Life** holds age, sex, weight, condition and injuries. **Style** holds
 the haircut, beard trim and dye, and later attire.
 
 ## Planned
-
-**Sliders instead of pictures.** The pictures take too much room, help little, and spoil some
-of the discovery. Each feature gets two or three sliders, such as the length, width and
-bridge of a nose, and everything in a group is visible at once. They replace the choice of a
-shape, its strength and fine-tuning. Strangers are still made from the designed shapes. This
-comes after the new version of [Family](../002-family/DESIGN.md).
-
-- *Open:* which sliders does each feature get, and how many fit on a phone?
-- *Open:* weak genes alone don't reach the boldest shapes. A slider may also have to change
-  the strong gene, without a visible jump.
-- *Open:* what happens to things that are kinds and not amounts, such as haircuts and scars?
-- *Open:* a hooked nose now takes several moves. Is that discovery or work?
 
 **Save as an image.** The file can also contain the character, so that dropping it back
 restores them. Many sites remove such data, so the link stays the reliable way.
@@ -80,8 +67,14 @@ Backgrounds can wait, and a control for expressions can wait longer.
 ## Working on it
 
 - [main.ts](src/main.ts): the page.
-- [cast.ts](src/cast.ts): finds strangers worth a portrait, and keeps locked features.
+- [cast.ts](src/cast.ts): new people and small changes, and keeps locked features.
 - Everything that makes, draws and stores a person is in the
   [portrait builder](../../components/portraits/DESIGN.md).
 
 Tested in Chrome and Firefox on a Mac, but not in Safari or on a real phone.
+
+## Decided against
+
+- **Pictures of every option.** See *The controls*.
+- **A description of the person** under the title. It was noise.
+- **Changing the designed shape under a slider** to come closer. It jumped, and often stopped short.

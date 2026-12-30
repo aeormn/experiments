@@ -20,7 +20,6 @@ const WEAK: Record<FaceTrait, readonly Measure[]> = {
   ears: ['earSize', 'earOut', 'earLobe', 'earPoint'],
 };
 const WEAK_EACH = 3;
-const WEAK_SIZE = 0.2;
 
 /** How many genes add up to each amount. The first gene of each is the strongest. */
 const AMOUNTS: Record<Amount, number> = {
@@ -122,13 +121,18 @@ export function shapeOf({ mother, father }: Genome, feature: FaceTrait): Measure
   }
   for (const { feature: of, measure, places } of PLACES.weak) {
     if (of !== feature) continue;
-    const total = places.reduce((sum, i) => sum + mother[i] + father[i] - (VERSIONS - 1), 0) / ((VERSIONS - 1) / 2);
-    shape[measure] = (shape[measure] ?? 0) + total * WEAK_SIZE;
+    shape[measure] = (shape[measure] ?? 0) + weakEffect(levelOf({ mother, father }, places));
   }
   return shape;
 }
-/** How far all weak genes of a measurement can move it, in each direction. */
-export const WEAK_REACH = WEAK_SIZE * WEAK_EACH * 2;
+/** Where some weak genes are together, from -1 to 1. Chance leaves them near 0. */
+const levelOf = ({ mother, father }: Genome, places: readonly number[]): number => places.reduce((sum, i) => sum + mother[i] + father[i], 0) / ((VERSIONS - 1) * places.length) - 1;
+/**
+ * What weak genes add to a measurement at such a level. They do little for most people.
+ * Rare extremes do much more, so that any face can be reached from any other without
+ * touching the strong genes.
+ */
+export const weakEffect = (level: number): number => 1.2 * level + 2.1 * level ** 3;
 
 /** How much the genes give of something, from 0 to 1. */
 export function amountOf(genome: Genome, key: Amount): number {

@@ -1,11 +1,11 @@
 /** Three generations. The grandparents are strangers, and everyone else descends from them. */
 
-import { kindOf } from '../../../components/portraits/change';
-import { founder, PLACES as GENE_PLACES } from '../../../components/portraits/genes';
-import { CHROMOSOME, GENES, isMale, pass, shuffle, transplant, type Genome, type Strand } from '../../../components/portraits/genetics';
+import { kindOf, PARTS, shapesIn, swapPart } from '../../../components/portraits/change';
+import { founder } from '../../../components/portraits/genes';
+import { GENES, isMale, pass, shuffle, type Genome, type Strand } from '../../../components/portraits/genetics';
 import { difference, named, personOf, striking, type Life, type Person } from '../../../components/portraits/person';
 import { Rng } from '../../../components/portraits/rng';
-import { ANCESTRIES, FACE_TRAITS, type Ancestry } from '../../../components/portraits/traits';
+import { ANCESTRIES, type Ancestry } from '../../../components/portraits/traits';
 
 /** Fathers stand on the left, so they also come first here. */
 export const SIDES = ['father', 'mother'] as const;
@@ -92,20 +92,13 @@ const ancestryOf = (rng: Rng) => ANCESTRIES[Math.floor(rng.next() * ANCESTRIES.l
 /** How often a couple comes from one people. Otherwise every family would blend into the same middle. */
 const SHARED = 0.6;
 
-/**
- * The parts of a genome that a small change picks from, as chromosomes. Each holds the
- * main gene of at least one shape in the face. The nose is spread over two chromosomes,
- * and the X and Y hold too little to notice, so those go together with a neighbor.
- */
-export const PARTS: readonly (readonly number[])[] = [[0], [1], [2], [3], [4], [5, 6], [7], [8, 9]];
-
 /** New parts come from someone of the same people, so that a small change stays small. */
 function genomeOf({ seed, changes }: Stranger, male: boolean): Genome {
   const rng = new Rng(seed);
   const ancestry = ancestryOf(rng);
   return changes.reduce((genome, change) => {
     const donor = founder(new Rng(change.seed), ancestry, male);
-    return PARTS[change.part].reduce((changed, chromosome) => transplant(changed, donor, chromosome), genome);
+    return swapPart(genome, donor, change.part);
   }, founder(rng, ancestry, male));
 }
 
@@ -166,7 +159,7 @@ export function rerollPart(family: Family, index: number, seed: number): Family 
   // After the first round, the part that changed longest ago is next.
   const part = untouched.length ? untouched[Math.floor(rng.next() * untouched.length)] : slot.changes[0].part;
   const kept = slot.changes.filter((change) => change.part !== part);
-  const features = FACE_TRAITS.filter((id) => PARTS[part].includes(Math.floor(GENE_PLACES.shape[id] / CHROMOSOME)));
+  const features = shapesIn(part);
   const looks = (stranger: Stranger) => {
     const genome = genomeOf(stranger, male);
     return features.map((id) => kindOf(genome, id)).join();

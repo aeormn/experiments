@@ -124,6 +124,20 @@ export const SHAPES = {
   ],
 } as const satisfies Record<string, readonly Design[]>;
 
+/** The measurements worth a slider of their own, for each feature. Chance varies the others too. */
+export const SLIDERS: Record<keyof typeof SHAPES, readonly { measure: Measure; label: string }[]> = {
+  head: [{ measure: 'headWidth', label: 'Width' }, { measure: 'faceLength', label: 'Length' }, { measure: 'foreheadWidth', label: 'Forehead' }],
+  jaw: [{ measure: 'jawWidth', label: 'Jaw width' }, { measure: 'chinWidth', label: 'Chin width' }, { measure: 'chinLength', label: 'Chin length' }, { measure: 'chinForward', label: 'Chin forward' }],
+  cheeks: [{ measure: 'boneWidth', label: 'Cheekbones' }, { measure: 'cheekFull', label: 'Fullness' }],
+  brow: [{ measure: 'browHeight', label: 'Height' }, { measure: 'browArch', label: 'Arch' }, { measure: 'browTilt', label: 'Tilt' }, { measure: 'browThick', label: 'Thickness' }],
+  eyes: [{ measure: 'eyeOpen', label: 'Openness' }, { measure: 'eyeTilt', label: 'Tilt' }, { measure: 'eyeSpacing', label: 'Spacing' }, { measure: 'eyeDepth', label: 'Depth' }],
+  nose: [{ measure: 'noseLength', label: 'Length' }, { measure: 'noseWidth', label: 'Width' }, { measure: 'bridgeHigh', label: 'Bridge' }, { measure: 'tipDroop', label: 'Tip' }],
+  mouth: [{ measure: 'mouthWidth', label: 'Width' }, { measure: 'upperLip', label: 'Upper lip' }, { measure: 'lowerLip', label: 'Lower lip' }, { measure: 'mouthCurve', label: 'Corners' }],
+  ears: [{ measure: 'earSize', label: 'Size' }, { measure: 'earOut', label: 'Stick out' }],
+};
+/** How far these sliders go, in each direction. Few designed shapes go further. */
+export const SLIDER_END = 1.5;
+
 export type FaceTrait = keyof typeof SHAPES;
 export const FACE_TRAITS = Object.keys(SHAPES) as FaceTrait[];
 export const designs = (id: FaceTrait): readonly Design[] => SHAPES[id];
@@ -148,7 +162,7 @@ export interface Look {
 /** An inherited feature that has no shapes, only more or less of something. */
 export interface Scale {
   looks: readonly Look[];
-  slider: { amount: Amount; label: string };
+  sliders: readonly { amount: Amount; label: string }[];
   /** Some genes wait. This is the age at which they show well. */
   age?: number;
 }
@@ -158,7 +172,7 @@ const along = (amount: Amount, places: Record<string, number>): Look[] => Object
 export const SCALES = {
   frame: {
     looks: along('frame', { slight: 0, light: 0.25, medium: 0.5, solid: 0.75, sturdy: 1 }),
-    slider: { amount: 'frame', label: 'Slight to sturdy' },
+    sliders: [{ amount: 'frame', label: 'Sturdiness' }],
   },
   eyeColor: {
     looks: [
@@ -167,19 +181,19 @@ export const SCALES = {
       { name: 'green', at: { eyeDark: 0.38, eyeGold: 0 } }, { name: 'grey', at: { eyeDark: 0.21, eyeGold: 0 } },
       { name: 'blue', at: { eyeDark: 0, eyeGold: 0 } },
     ],
-    slider: { amount: 'eyeDark', label: 'Light to dark' },
+    sliders: [{ amount: 'eyeDark', label: 'Darkness' }, { amount: 'eyeGold', label: 'Gold' }],
   },
   skinTone: {
     looks: along('tone', { 'very fair': 0, fair: 0.17, light: 0.33, medium: 0.5, brown: 0.67, dark: 0.83, 'very dark': 1 }),
-    slider: { amount: 'tone', label: 'Fair to dark' },
+    sliders: [{ amount: 'tone', label: 'Tone' }],
   },
   undertone: {
     looks: along('undertone', { rosy: 0, neutral: 0.5, golden: 1 }),
-    slider: { amount: 'undertone', label: 'Rosy to golden' },
+    sliders: [{ amount: 'undertone', label: 'Undertone' }],
   },
   freckles: {
     looks: along('freckles', { none: 0.3, 'a few': 0.83, freckled: 0.91, 'heavily freckled': 1 }),
-    slider: { amount: 'freckles', label: 'Amount' },
+    sliders: [{ amount: 'freckles', label: 'Amount' }],
   },
   hairColor: {
     looks: [
@@ -188,32 +202,32 @@ export const SCALES = {
       { name: 'blond', at: { hairDark: 0.12, hairWarm: 0.6 }, red: false }, { name: 'ash', at: { hairDark: 0.35, hairWarm: 0 }, red: false },
       { name: 'copper', at: { hairDark: 0.2, hairWarm: 0.5 }, red: true }, { name: 'auburn', at: { hairDark: 0.8, hairWarm: 0.5 }, red: true },
     ],
-    slider: { amount: 'hairDark', label: 'Light to dark' },
+    sliders: [{ amount: 'hairDark', label: 'Darkness' }, { amount: 'hairWarm', label: 'Warmth' }],
     age: 30,
   },
   hairTexture: {
     looks: along('curl', { straight: 0.1, wavy: 0.4, curly: 0.64, coily: 0.95 }),
-    slider: { amount: 'thickness', label: 'Thin to thick' },
+    sliders: [{ amount: 'curl', label: 'Curl' }, { amount: 'thickness', label: 'Thickness' }],
     age: 30,
   },
   hairline: {
     looks: along('hairline', { low: 0, medium: 0.5, high: 1 }),
-    slider: { amount: 'peak', label: "Widow's peak" },
+    sliders: [{ amount: 'hairline', label: 'Height' }, { amount: 'peak', label: 'Peak' }],
     age: 30,
   },
   hairLoss: {
     looks: along('hairLoss', { none: 0, late: 0.33, early: 0.67, 'very early': 1 }),
-    slider: { amount: 'hairLoss', label: 'Late to early' },
+    sliders: [{ amount: 'hairLoss', label: 'Loss' }],
     age: 60,
   },
   greying: {
     looks: along('greying', { late: 0, usual: 0.5, early: 1 }),
-    slider: { amount: 'greying', label: 'Late to early' },
+    sliders: [{ amount: 'greying', label: 'Greying' }],
     age: 54,
   },
   beardGrowth: {
     looks: along('beardDensity', { sparse: 0, thin: 0.33, thick: 0.67, dense: 1 }),
-    slider: { amount: 'beardReach', label: 'Chin to cheeks' },
+    sliders: [{ amount: 'beardDensity', label: 'Density' }, { amount: 'beardReach', label: 'Reach' }],
     age: 35,
   },
 } as const satisfies Record<string, Scale>;
@@ -230,9 +244,7 @@ export interface Trait {
   /** What the strength means, or nothing if it has no effect. */
   strength?: { label: string; min: number; max: number };
   variants: readonly Variant[];
-  /** Named places along the strength, for a feature that only has more or less of one thing. */
-  stops?: readonly { name: string; at: number }[];
-  /** What the two ends of such a scale do to the face. The middle changes nothing. */
+  /** For a feature that is only more or less of one thing: what its two ends do to the face. The middle changes nothing. */
   ends?: readonly [low: Measures, high: Measures];
 }
 export interface Variant {
@@ -251,11 +263,10 @@ const severity = { label: 'Severity', min: 0.3, max: 1.3 };
 
 /** The order is part of shared links. After changing it, raise the version in the links of the demos. */
 export const LIFE = {
-  age: { strength: { label: 'Years', min: 18, max: 85 }, variants: [kind('years', 1)], stops: [20, 40, 60, 80].map((at) => ({ name: String(at), at })) },
+  age: { strength: { label: 'Years', min: 18, max: 85 }, variants: [kind('years', 1)] },
   weight: {
-    strength: { label: 'Gaunt to heavy', min: 0, max: 1 },
+    strength: { label: 'Weight', min: 0, max: 1 },
     variants: [kind('weight', 1)],
-    stops: [{ name: 'gaunt', at: 0 }, { name: 'lean', at: 0.25 }, { name: 'average', at: 0.5 }, { name: 'full', at: 0.75 }, { name: 'heavy', at: 1 }],
     ends: [{ fat: -1.4, neck: -0.7, shoulders: -0.3, cheekFull: -0.8 }, { fat: 1.9, neck: 1.1, shoulders: 0.5 }],
   },
   condition: {

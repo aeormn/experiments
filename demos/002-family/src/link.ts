@@ -1,6 +1,7 @@
 /** Writes the family, and who is chosen, to the address. Reads them back. */
 
-import { fits, isGrandparent, PARTS, peopleOf, PLACES, type Family, type Slot } from './family';
+import { PARTS } from '../../../components/portraits/change';
+import { fits, isGrandparent, peopleOf, PLACES, type Family, type Slot } from './family';
 
 /** Raise this when old links would be misread. They then open the first family instead. */
 const VERSION = '4';

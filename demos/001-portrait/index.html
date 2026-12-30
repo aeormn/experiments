@@ -18,21 +18,23 @@
       <aside id="panel" aria-label="Change this person">
         <header>
           <h1>Portrait</h1>
-          <p id="who" aria-live="polite"></p>
+          <div id="chance">
+            <button id="recast" type="button" class="main" title="Someone else. Locked features stay.">New person</button>
+            <button id="part" type="button" title="Rerolls a small part of the genome. Each part has its turn before one repeats.">Small change</button>
+          </div>
         </header>
         <nav id="groups" aria-label="Kinds of features"></nav>
         <nav id="traits" aria-label="Features"></nav>
         <section id="editor">
           <div id="options"></div>
-          <label id="slider"><span></span><input type="range" /><output></output></label>
+          <div id="sliders"></div>
           <div id="tools">
             <button id="reroll" type="button"></button>
             <p id="remark" aria-live="polite"></p>
-            <label title="Keep this when you randomize the person"><input id="lock" type="checkbox" />Lock</label>
+            <label title="Keep this when chance changes the person"><input id="lock" type="checkbox" />Lock</label>
           </div>
         </section>
         <footer>
-          <button id="recast" type="button" class="main">Randomize person</button>
           <button id="undo" type="button">Undo</button>
           <button id="reset" type="button">Reset</button>
           <button id="copy" type="button">Copy link</button>

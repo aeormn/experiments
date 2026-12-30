@@ -68,6 +68,9 @@ const AGES: readonly (readonly [Measure, number, ...Window])[] = [
 /** What is left of childhood in the late teens. */
 const YOUTH: Measures = { cheekFull: 0.7, jawWidth: -0.35, browRidge: -0.3, eyeOpen: 0.25, browThick: -0.1 };
 
+/** The amount at which freckles begin to show. Red hair genes lower it. */
+export const frecklesFrom = (genome: Genome): number => 0.75 - 0.25 * redsOf(genome);
+
 /** `seed` adds the chance of life, so that brothers with the same genes don't go grey in the same year. */
 export function grow(genome: Genome, { age, seed }: { age: number; seed: number }): Body {
   const male = isMale(genome);
@@ -97,7 +100,7 @@ export function grow(genome: Genome, { age, seed }: { age: number; seed: number 
   // Red hair comes with fairer skin and more freckles. One hidden copy still helps freckles.
   const reds = redsOf(genome);
   const tone = clamp(amountOf(genome, 'tone') - (reds === 2 ? 0.05 : 0));
-  const freckles = clamp((0.8 * amountOf(genome, 'freckles') + 0.2 * reds - 0.6) / 0.3, 0, 1.3);
+  const freckles = clamp((0.8 * (amountOf(genome, 'freckles') - frecklesFrom(genome))) / 0.3, 0, 1.3);
 
   const curl = amountOf(genome, 'curl');
   const color = hairColors(genome);

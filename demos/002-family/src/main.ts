@@ -44,9 +44,8 @@ const topicOf = (part: Part): Topic | undefined => TOPICS.get(FEATURE[part] ?? (
 /** For screen readers, since a grandparent is known by color. */
 const COLOR_NAMES = ['blue', 'green', 'purple', 'yellow'];
 
-/** The family a first visit opens on, and a grandson whose nose has a clear history. */
-const OPENING = 13;
-const OPENING_PERSON = 9;
+/** The family a first visit opens on, as a link holds it. The grandson's nose has a clear history. */
+const OPENING = '4=1485ffu=03f61ta~0qrp7rf~1j1fu7l~14s0d99~02rqdd806nah9y~157c59p1phxbfc~1hh6vht1qih8su~1qgc6u902ccllo~1q6oceq1gy13rm~04kkbnd08afvyt=9';
 /** Everyone's age while the family is compared. */
 const SAME_AGE = 30;
 
@@ -62,10 +61,11 @@ const density = () => Math.min(2, window.devicePixelRatio || 1);
 
 function start(studio: Studio): void {
   const first = decode(location.hash);
-  let family: Family = first?.family ?? castFamily(OPENING);
+  const opened = first ?? decode(OPENING)!;
+  let family: Family = opened.family;
   let people = peopleOf(family);
   /** The person that the panel is about. */
-  let current = first?.chosen ?? OPENING_PERSON;
+  let current = opened.chosen;
   let chosen: GeneTrait = 'nose';
   /** Small screens show either the copies of a feature or the genome. Others have room for both. */
   let genomeOpen = false;

@@ -9,10 +9,9 @@ strategy game might one day. The rules for components are in the
 
 ## Order of work
 
-1. Replace the pictures in [Portrait](../../demos/001-portrait/DESIGN.md) with sliders.
-2. Stop parts from cutting through each other. See *Clipping*.
-3. Give the editor saved images and the first attire.
-4. Connect the two with **See their children** and **Open in editor**.
+1. Stop parts from cutting through each other. See *Clipping*.
+2. Give the editor saved images and the first attire.
+3. Connect the two with **See their children** and **Open in editor**.
 
 ## What belongs here
 
@@ -72,6 +71,7 @@ Realism wins over convenience, but not to an extreme.
 - **Strong genes hold designed shapes,** such as a hooked nose. Each feature of the
   face has one. A trait stays describable this way.
 - **Weak genes adjust single measurements,** so no two noses are quite the same.
+  Rare extremes do far more than ordinary ones, so any shape can be reached with them alone.
 - **A child gets a shuffled half of each parent.** The genes of one feature are
   neighbors and mostly travel together. Skin and hair genes are scattered, so
   children of dark and fair parents usually fall in between. Mutation *(later)*.

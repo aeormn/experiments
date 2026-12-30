@@ -1,87 +1,83 @@
 /** The page: one person, and a panel that changes them. */
 
 import './style.css';
-import { randomPerson, type Changeable } from './cast';
-import { mainShape, nearestLook, rerollGenes, setAmount, setLook, setShape, setStrength, strengthOf } from '../../../components/portraits/change';
-import { amountOf } from '../../../components/portraits/genes';
+import { randomPerson, slightlyChanged, type Changeable } from './cast';
+import { frecklesFrom } from '../../../components/portraits/body';
+import { rerollGenes, setAmount, setMeasure, setRed } from '../../../components/portraits/change';
+import { amountOf, eyeColorOf, hairColors, redsOf, shapeOf } from '../../../components/portraits/genes';
 import { rewrite, withSex, type GeneEdits } from '../../../components/portraits/genetics';
 import { skinTone } from '../../../components/portraits/model/face';
 import type { Part } from '../../../components/portraits/model/mesh';
-import { describe, personOf, relive, rerollLife, revealing, type Character, type Choice, type Person } from '../../../components/portraits/person';
+import { describe, personOf, relive, rerollLife, variantOf, type Character, type Choice, type Person } from '../../../components/portraits/person';
 import { DEFAULT_YAW, PORTRAIT, Studio, type Sitter, type View } from '../../../components/portraits/render';
 import { readCharacter, writeCharacter } from '../../../components/portraits/text';
-import { designs, isInherited, isShape, scale, shapeName, trait, type GeneTrait, type LifeTrait } from '../../../components/portraits/traits';
+import { isInherited, isShape, scale, SLIDER_END, SLIDERS, trait, type Amount, type LifeTrait, type Rgb } from '../../../components/portraits/traits';
 
-const view = (center: View['center'], reach: number, yaw = DEFAULT_YAW): View => ({ center, reach, yaw });
-const HEADSHOT = view([0, 0, 0], 1.5);
-const WHOLE: View = { ...PORTRAIT, yaw: DEFAULT_YAW };
-
-/** What can be changed: its name on the tab and in a sentence, and how its options are framed. */
+/** What can be changed: its name on the tab and in a sentence. */
 interface Topic {
   id: Changeable;
   tab: string;
   noun: string;
-  view: View;
 }
-const topic = (id: Changeable, tab: string, view: View, noun = tab.toLowerCase()): Topic => ({ id, tab, noun, view });
+const topic = (id: Changeable, tab: string, noun = tab.toLowerCase()): Topic => ({ id, tab, noun });
 
 const GROUPS: readonly { title: string; topics: readonly Topic[] }[] = [
   {
     title: 'Shape',
     topics: [
-      topic('head', 'Head', HEADSHOT),
-      topic('jaw', 'Jaw', view([0, -0.5, 0.35], 1.0)),
-      topic('cheeks', 'Cheeks', view([0, -0.3, 0.35], 0.95)),
-      topic('ears', 'Ears', view([0.7, -0.08, 0], 0.62, -0.75)),
-      topic('frame', 'Frame', WHOLE),
+      topic('head', 'Head'),
+      topic('jaw', 'Jaw'),
+      topic('cheeks', 'Cheeks'),
+      topic('ears', 'Ears'),
+      topic('frame', 'Frame'),
     ],
   },
   {
     title: 'Features',
     topics: [
-      topic('brow', 'Brow', view([0, 0.1, 0.6], 0.66)),
-      topic('eyes', 'Eyes', view([0, 0, 0.6], 0.6)),
-      topic('eyeColor', 'Eye color', view([0, 0, 0.6], 0.5)),
-      topic('nose', 'Nose', view([0, -0.24, 0.6], 0.66)),
-      topic('mouth', 'Mouth', view([0, -0.68, 0.6], 0.62)),
+      topic('brow', 'Brow'),
+      topic('eyes', 'Eyes'),
+      topic('eyeColor', 'Eye color'),
+      topic('nose', 'Nose'),
+      topic('mouth', 'Mouth'),
     ],
   },
   {
     title: 'Skin',
     topics: [
-      topic('skinTone', 'Tone', view([0, -0.15, 0.4], 0.95), 'skin tone'),
-      topic('undertone', 'Undertone', view([0, -0.15, 0.4], 0.95)),
-      topic('freckles', 'Freckles', view([0, -0.15, 0.4], 0.8)),
+      topic('skinTone', 'Tone', 'skin tone'),
+      topic('undertone', 'Undertone'),
+      topic('freckles', 'Freckles'),
     ],
   },
   {
     title: 'Hair',
     topics: [
-      topic('hairColor', 'Color', WHOLE, 'hair color'),
-      topic('hairTexture', 'Texture', WHOLE, 'hair texture'),
-      topic('hairline', 'Line', view([0, 0.3, 0.2], 1.1), 'hairline'),
-      topic('hairLoss', 'Loss', view([0, 0.3, 0.2], 1.1), 'hair loss'),
-      topic('greying', 'Grey', WHOLE, 'greying'),
-      topic('beardGrowth', 'Beard', view([0, -0.6, 0.35], 1.15), 'beard growth'),
+      topic('hairColor', 'Color', 'hair color'),
+      topic('hairTexture', 'Texture', 'hair texture'),
+      topic('hairline', 'Line', 'hairline'),
+      topic('hairLoss', 'Loss', 'hair loss'),
+      topic('greying', 'Grey', 'greying'),
+      topic('beardGrowth', 'Beard', 'beard growth'),
     ],
   },
   {
     title: 'Life',
     topics: [
-      topic('age', 'Age', HEADSHOT),
-      topic('sex', 'Sex', WHOLE),
-      topic('weight', 'Weight', WHOLE),
-      topic('condition', 'Condition', view([0, -0.15, 0.4], 0.95)),
-      topic('scar', 'Scar', view([0.08, -0.22, 0.5], 0.95)),
-      topic('brokenNose', 'Nose', view([0, -0.24, 0.6], 0.66), 'broken nose'),
+      topic('age', 'Age'),
+      topic('sex', 'Sex'),
+      topic('weight', 'Weight'),
+      topic('condition', 'Condition'),
+      topic('scar', 'Scar'),
+      topic('brokenNose', 'Nose', 'broken nose'),
     ],
   },
   {
     title: 'Style',
     topics: [
-      topic('cut', 'Haircut', WHOLE),
-      topic('trim', 'Beard', view([0, -0.6, 0.35], 1.15), 'beard trim'),
-      topic('dye', 'Dye', WHOLE),
+      topic('cut', 'Haircut'),
+      topic('trim', 'Beard', 'beard trim'),
+      topic('dye', 'Dye'),
     ],
   },
 ];
@@ -99,7 +95,7 @@ const OPENING =
 const OPTIONAL: ReadonlySet<LifeTrait> = new Set(['condition', 'scar', 'brokenNose']);
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const element = <K extends 'button' | 'canvas' | 'p' | 'span'>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Node[]) => {
+const element = <K extends 'button' | 'input' | 'label' | 'output' | 'p' | 'span'>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Node[]) => {
   const node = document.createElement(tag);
   Object.assign(node, props);
   node.append(...children);
@@ -132,8 +128,6 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
   let hovered: Part | null = null;
   let stale = true;
   let frame = 0;
-  /** Small pictures waiting to be drawn, a few per frame so that sliders stay smooth. */
-  let waiting: { canvas: HTMLCanvasElement; person: Person; view: View }[] = [];
 
   const stageView = (): View => ({ ...PORTRAIT, yaw });
   const invalidate = () => (frame ||= requestAnimationFrame(draw));
@@ -148,14 +142,6 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
       stale = false;
       studio.show(sitter, stageView(), Math.round(canvas.clientWidth * density()), Math.round(canvas.clientHeight * density()), hovered);
     }
-    const until = performance.now() + 14;
-    while (waiting.length && performance.now() < until) {
-      const next = waiting.shift()!;
-      const small = studio.sitter(next.person);
-      studio.picture(small, next.view, next.canvas);
-      small.dispose();
-    }
-    if (waiting.length) invalidate();
   }
 
   // The stage
@@ -212,10 +198,7 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     event.preventDefault();
     turn(yaw + step);
   });
-  canvas.addEventListener('webglcontextrestored', () => {
-    redraw();
-    renderOptions();
-  });
+  canvas.addEventListener('webglcontextrestored', redraw);
 
   // Changes
 
@@ -229,7 +212,6 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
       stale = true;
     }
     const words = describe(person, person.body.male ? 'Man' : 'Woman');
-    $('who').textContent = words;
     canvas.setAttribute('aria-label', `${words}. Arrow keys turn the head.`);
     $<HTMLButtonElement>('undo').disabled = history.length === 0;
     $<HTMLButtonElement>('reset').disabled = text === origin;
@@ -291,162 +273,137 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     $<HTMLButtonElement>('reroll').disabled = locked.has(chosen);
     $<HTMLInputElement>('lock').checked = locked.has(chosen);
     renderOptions();
-    renderSlider();
+    renderSliders();
+    $('remark').textContent = remark();
     if (focused) document.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   }
 
-  // Options
+  // Options, for what comes in kinds
 
   interface Option {
     name: string;
     on: boolean;
-    /** Who they would be, and how to picture it. */
-    next: Person;
-    pictured?: Person;
+    next(): Person;
   }
   function optionsOf(): Option[] {
     const id = chosen;
     if (id === 'sex') {
       return (['woman', 'man'] as const).map((name) => {
         const male = name === 'man';
-        return { name, on: male === person.body.male, next: personOf({ genome: withSex(person.genome, male), life: person.life }) };
+        return { name, on: male === person.body.male, next: () => personOf({ genome: withSex(person.genome, male), life: person.life }) };
       });
     }
-    if (isInherited(id)) {
-      const age = waits(id);
-      const option = (name: string, changes: GeneEdits, on: boolean): Option => {
-        const next = withGenes(changes);
-        return { name, on, next, pictured: age === undefined ? next : revealing(next, id, age) };
-      };
-      if (isShape(id)) {
-        const { version, clear } = mainShape(person.genome, id);
-        const main = shapeName(id, version);
-        return designs(id).map(({ name }, v) => option(name, setShape(id, v), clear && name === main));
-      }
-      const nearest = nearestLook(person.genome, id);
-      return scale(id).looks.map((look, i) => option(look.name, setLook(person.genome, look), i === nearest));
+    if (id === 'hairColor') {
+      const red = redsOf(person.genome) === 2;
+      return [false, true].map((on) => ({ name: on ? 'red' : 'not red', on: on === red, next: () => withGenes(setRed(person.genome, on)) }));
     }
-    const { variants, stops } = trait(id);
+    if (isInherited(id)) return [];
+    const { variants } = trait(id);
     const now = person.life[id];
-    const option = (name: string, choice: Choice, on: boolean): Option => ({ name, on, next: withLife(id, choice) });
-    // A scale offers places along it. Other features offer their kinds.
-    if (stops) {
-      const nearest = stops.reduce((best, stop, i) => (Math.abs(stop.at - now.s) < Math.abs(stops[best].at - now.s) ? i : best), 0);
-      return stops.map(({ name, at }, i) => option(name, { v: 0, s: at }, i === nearest));
-    }
-    if (variants.length < 2) return [];
-    return variants.map(({ name }, v) => option(name, { v, s: now.s }, v === now.v));
+    return variants.length < 2 ? [] : variants.map(({ name }, v) => ({ name, on: v === now.v, next: () => withLife(id, { v, s: now.s }) }));
   }
-  /** The age at which to picture a feature, if it doesn't show well by now. */
-  function waits(id: GeneTrait): number | undefined {
-    if (isShape(id)) return undefined;
-    const { age = 0 } = scale(id);
-    const { life } = person;
-    if (id === 'beardGrowth') return Math.max(age, life.age.s);
-    if (id === 'hairLoss' || id === 'greying') return life.age.s < age ? age : undefined;
-    // Grey hair, dye and a shaved head hide the rest.
-    return age && (person.body.hair.grey > 0.3 || life.dye.v || life.cut.v === 0) ? Math.min(age, life.age.s) : undefined;
-  }
-  /** Why the pictures differ from the person, or why a change does little. */
-  function remark(): string {
-    if (chosen === 'freckles' && person.body.tone > 0.45) return 'Hidden by dark skin.';
-    if (chosen === 'trim' && person.body.beard.density < 0.3 && person.life.trim.v > 1) return person.life.age.s < 26 ? 'Still growing in.' : 'Grows sparsely.';
-    if (chosen === 'sex' || !isInherited(chosen) || isShape(chosen)) return '';
-    const age = waits(chosen);
-    if (age === undefined || age === person.life.age.s) return '';
-    return `Pictured at ${age}.`;
-  }
-  /** The options stay in place while only their pictures change, so nothing flickers. */
-  let listed = '';
   function renderOptions(): void {
-    const options = optionsOf();
-    $('remark').textContent = remark();
-    const box = $('options');
-    const fresh = chosen !== listed;
-    listed = chosen;
-    if (fresh) {
-      box.replaceChildren(
-        ...options.map(({ name }, i) => {
-          const button = element('button', { type: 'button', title: name }, element('canvas'), element('span', { textContent: name }));
-          button.dataset.key = `${chosen} ${i}`;
-          return button;
-        }),
-      );
-    }
-    waiting = [];
-    const size = Math.round(((box.querySelector('canvas')?.clientWidth ?? 0) || 100) * density());
-    const { view } = TOPICS.get(chosen)!;
-    [...box.children].forEach((child, i) => {
-      const { on, next, pictured = next } = options[i];
-      const button = child as HTMLButtonElement;
-      const picture = button.querySelector('canvas')!;
-      if (picture.width !== size) picture.width = picture.height = size;
-      button.setAttribute('aria-pressed', String(on));
-      button.onclick = () => commit(next);
-      waiting.push({ canvas: picture, person: pictured, view });
-      if (fresh && on) box.scrollLeft = button.offsetLeft - box.offsetLeft - (box.clientWidth - button.offsetWidth) / 2;
-    });
-    invalidate();
+    $('options').replaceChildren(
+      ...optionsOf().map(({ name, on, next }, i) => {
+        const button = element('button', { type: 'button', textContent: name, onclick: () => commit(next()) });
+        button.dataset.key = `${chosen} ${i}`;
+        button.setAttribute('aria-pressed', String(on));
+        return button;
+      }),
+    );
+  }
+  /** Why a change does little. */
+  function remark(): string {
+    const { life, body } = person;
+    if (chosen === 'freckles' && body.tone > 0.45) return 'Hidden by dark skin.';
+    if (chosen === 'trim' && body.beard.density < 0.3 && life.trim.v > 1) return life.age.s < 26 ? 'Still growing in.' : 'Grows sparsely.';
+    if (chosen === 'beardGrowth' && variantOf(life, 'trim').name === 'none') return 'Shaved off.';
+    if (chosen === 'beardGrowth' && life.age.s < 26) return 'Still growing in.';
+    if (['hairColor', 'hairTexture', 'hairline', 'hairLoss', 'greying'].includes(chosen) && variantOf(life, 'cut').name === 'shaved') return 'Shaved off.';
+    if ((chosen === 'hairColor' || chosen === 'greying') && life.dye.v) return 'Hidden by dye.';
+    if (chosen === 'hairColor' && body.hair.grey > 0.3) return 'Turning grey.';
+    if ((chosen === 'hairLoss' || chosen === 'greying') && life.age.s < 40) return 'Shows later in life.';
+    return '';
   }
 
-  const slider = $('slider').querySelector('input')!;
-  function renderSlider(): void {
-    const range = rangeOf();
-    $('slider').classList.toggle('off', !range);
-    if (!range) return;
-    Object.assign(slider, { min: String(range.min), max: String(range.max), step: chosen === 'age' ? '1' : '0.01' });
-    slider.value = String(range.now);
-    // The track of the skin tone shows the tones themselves.
-    slider.classList.toggle('tones', chosen === 'skinTone');
-    if (chosen === 'skinTone') {
-      const colors = Array.from({ length: 13 }, (_, i) => `rgb(${skinTone(i / 12, person.body.undertone).map((c) => Math.round(c * 255)).join(' ')})`);
-      slider.style.setProperty('--tones', `linear-gradient(to right, ${colors.join(', ')})`);
-    }
-    $('slider').querySelector('span')!.textContent = range.label;
-    readSlider();
+  // Sliders, for what comes in amounts
+
+  interface Range {
+    label: string;
+    min: number;
+    max: number;
+    now: number;
+    /** Who they are with this value. */
+    next(value: number): Person;
+    /** What the track shows at a place from 0 to 1, for colors. */
+    color?(at: number): Rgb;
   }
-  /** What the slider moves, and who they are after moving it. */
-  function rangeOf(): { label: string; min: number; max: number; now: number; next(value: number): Person } | null {
+  function rangesOf(): Range[] {
     const id = chosen;
-    if (id === 'sex') return null;
-    const { genome, life } = person;
+    if (id === 'sex') return [];
+    const { genome, life, body } = person;
     if (isInherited(id)) {
-      if (!isShape(id)) {
-        const { amount, label } = scale(id).slider;
-        return { label, min: 0, max: 1, now: amountOf(genome, amount), next: (value) => withGenes(setAmount(amount, value)) };
+      if (isShape(id)) {
+        const shape = shapeOf(genome, id);
+        return SLIDERS[id].map(({ measure, label }) => ({ label, min: -SLIDER_END, max: SLIDER_END, now: shape[measure] ?? 0, next: (value) => withGenes(setMeasure(genome, id, measure, value)) }));
       }
-      const now = strengthOf(genome, id);
-      return now === null ? null : { label: 'Strength', min: 0.3, max: 1.7, now, next: (value) => withGenes(setStrength(genome, id, value)) };
+      const colors: Partial<Record<Amount, (at: number) => Rgb>> = {
+        tone: (at) => skinTone(at, body.undertone),
+        undertone: (at) => skinTone(body.tone, at),
+        eyeDark: (at) => eyeColorOf(rewrite(genome, setAmount('eyeDark', at))),
+        eyeGold: (at) => eyeColorOf(rewrite(genome, setAmount('eyeGold', at))),
+        hairDark: (at) => hairColors(rewrite(genome, setAmount('hairDark', at))).hair,
+        hairWarm: (at) => hairColors(rewrite(genome, setAmount('hairWarm', at))).hair,
+      };
+      return scale(id).sliders.map(({ amount, label }) => ({ label, min: amount === 'freckles' ? frecklesFrom(genome) - 0.02 : 0, max: 1, now: amountOf(genome, amount), next: (value) => withGenes(setAmount(amount, value)), color: colors[amount] }));
     }
     const { strength } = trait(id);
     // A strength means nothing for a missing scar.
-    if (!strength || (OPTIONAL.has(id) && life[id].v === 0)) return null;
-    return { ...strength, now: life[id].s, next: (value) => withLife(id, { v: life[id].v, s: value }) };
-  }
-  function readSlider(): void {
-    const [min, max, now] = [slider.min, slider.max, slider.value].map(Number);
-    $('slider').querySelector('output')!.textContent = chosen === 'age' ? String(now) : `${Math.round(((now - min) / (max - min)) * 100)}%`;
+    if (!strength || (OPTIONAL.has(id) && life[id].v === 0)) return [];
+    return [{ ...strength, now: life[id].s, next: (value) => withLife(id, { v: life[id].v, s: value }) }];
   }
   /** Every step of a drag starts from the same person, so that nothing is lost on the way. */
-  let drags: { from: string; next(value: number): Person } | null = null;
-  slider.oninput = () => {
-    if (!drags) {
-      const start = person;
-      const range = rangeOf();
-      if (!range) return;
-      drags = { from: writeCharacter(start), next: range.next };
+  let held: { from: string; next(value: number): Person } | null = null;
+  /** The sliders stay in place while only their values change, so a held one is never replaced. */
+  let listed = '';
+  function renderSliders(): void {
+    const ranges = rangesOf();
+    const key = `${chosen} ${ranges.length}`;
+    if (key !== listed) {
+      listed = key;
+      $('sliders').replaceChildren(
+        ...ranges.map(({ label }, i) => {
+          const input = element('input', { type: 'range' });
+          const output = element('output');
+          input.oninput = () => {
+            held ??= { from: writeCharacter(person), next: rangesOf()[i].next };
+            person = held.next(Number(input.value));
+            if (chosen === 'age') output.textContent = input.value;
+            refresh();
+          };
+          // One undo step for the whole drag.
+          input.onchange = () => {
+            if (!held) return;
+            const { from } = held;
+            held = null;
+            commit(person, { from });
+          };
+          return element('label', {}, element('span', { textContent: label }), input, output);
+        }),
+      );
     }
-    person = drags.next(Number(slider.value));
-    refresh();
-    readSlider();
-  };
-  // One undo step for the whole drag.
-  slider.onchange = () => {
-    if (!drags) return;
-    const { from } = drags;
-    drags = null;
-    commit(person, { from });
-  };
+    ranges.forEach(({ min, max, now, color }, i) => {
+      const [, input, output] = $('sliders').children[i].children as unknown as [HTMLElement, HTMLInputElement, HTMLElement];
+      Object.assign(input, { min: String(min), max: String(max), step: chosen === 'age' ? '1' : '0.01' });
+      input.value = String(now);
+      output.textContent = chosen === 'age' ? String(now) : '';
+      // The track of a color shows the colors themselves.
+      input.classList.toggle('colors', Boolean(color));
+      if (!color) return;
+      const stops = Array.from({ length: 13 }, (_, k) => `rgb(${color(k / 12).map((c) => Math.round(c * 255)).join(' ')})`);
+      input.style.setProperty('--colors', `linear-gradient(to right, ${stops.join(', ')})`);
+    });
+  }
 
   // Actions
 
@@ -461,6 +418,14 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     renderPanel();
   };
   $('recast').onclick = () => commit(randomPerson(randomSeed(), person, locked), { fresh: true });
+  /** Parts of the genome that small changes have used, the latest last. */
+  let recent: number[] = [];
+  $('part').onclick = () => {
+    const changed = slightlyChanged(randomSeed(), person, locked, recent);
+    if (!changed) return;
+    recent = [...recent.filter((part) => part !== changed.part), changed.part];
+    commit(changed.person);
+  };
   $('reset').onclick = () => commit(personOf(readCharacter(origin)!));
 
   function undo(): void {
@@ -497,8 +462,6 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     stale = true;
     cancelAnimationFrame(frame);
     draw();
-    const picture = $('options').querySelector('canvas');
-    if (picture && picture.width !== Math.round(picture.clientWidth * density())) renderOptions();
   });
   observer.observe($('stage'));
 

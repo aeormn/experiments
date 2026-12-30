@@ -1,12 +1,12 @@
 /**
  * Changes a genome by what shows, for people who don't want to think about genes.
- * Every change sets both copies, so that children reliably inherit it.
+ * Every change sets both copies, so that children inherit it from either.
  */
 
-import { amountOf, founder, graft, isRed, motherShows, PLACES, placesOf, redsOf, shapeOf, WEAK_REACH, weightOf } from './genes';
-import { GENES, isMale, VERSIONS, type GeneEdits, type Genome } from './genetics';
+import { amountOf, founder, graft, isRed, motherShows, PLACES, placesOf, redsOf, shapeOf, weakEffect, weightOf } from './genes';
+import { CHROMOSOME, GENES, isMale, rewrite, transplant, VERSIONS, type GeneEdits, type Genome } from './genetics';
 import { Rng } from './rng';
-import { ANCESTRIES, designs, isShape, scale, type Amount, type FaceTrait, type GeneTrait, type Look, type Measure, type Measures, type ScaleTrait } from './traits';
+import { ANCESTRIES, designs, FACE_TRAITS, isShape, scale, type Amount, type Ancestry, type FaceTrait, type GeneTrait, type Look, type Measure, type ScaleTrait } from './traits';
 
 const TOP = VERSIONS - 1;
 type Changes = Record<number, number>;
@@ -27,17 +27,28 @@ function even(places: readonly number[], level: number, weights: readonly number
 
 export const setAmount = (key: Amount, level: number): GeneEdits => even(PLACES.amounts[key], level, PLACES.amounts[key].map((_, i) => weightOf(i)));
 
-/** Gives a feature one of its designed shapes. What makes it personal stays. */
-export const setShape = (feature: FaceTrait, version: number): GeneEdits => ({ [PLACES.shape[feature]]: version, [PLACES.shape[feature] + GENES]: version });
-
-export function setLook(genome: Genome, look: Look): GeneEdits {
+/** Red hair takes two red copies. Without them, any that are left become plain. */
+export function setRed({ mother, father }: Genome, red: boolean): GeneEdits {
   const changes: Changes = {};
-  for (const [key, level] of Object.entries(look.at) as [Amount, number][]) Object.assign(changes, setAmount(key, level));
-  if (look.red === undefined) return changes;
-  for (const [at, version] of [[PLACES.red, genome.mother[PLACES.red]], [PLACES.red + GENES, genome.father[PLACES.red]]]) {
-    if (isRed(version) !== look.red) changes[at] = look.red ? TOP : 0;
-  }
+  for (const [at, version] of [[PLACES.red, mother[PLACES.red]], [PLACES.red + GENES, father[PLACES.red]]]) if (isRed(version) !== red) changes[at] = red ? TOP : 0;
   return changes;
+}
+
+/**
+ * The parts of a genome that a small change picks from, as chromosomes. Each holds the
+ * main gene of at least one shape in the face. The nose is spread over two chromosomes,
+ * and the X and Y hold too little to notice, so those go together with a neighbor.
+ */
+export const PARTS: readonly (readonly number[])[] = [[0], [1], [2], [3], [4], [5, 6], [7], [8, 9]];
+export const swapPart = (genome: Genome, donor: Genome, part: number): Genome => PARTS[part].reduce((changed, chromosome) => transplant(changed, donor, chromosome), genome);
+/** The features whose main gene is in a part. */
+export const shapesIn = (part: number): FaceTrait[] => FACE_TRAITS.filter((id) => PARTS[part].includes(Math.floor(PLACES.shape[id] / CHROMOSOME)));
+
+/** The people someone looks most like, by the colors that their genes describe. */
+export function closestAncestry(genome: Genome): Ancestry {
+  const far = ({ tone, hairDark, eyeDark, curl }: Ancestry) =>
+    2 * Math.abs(amountOf(genome, 'tone') - tone) + Math.abs(amountOf(genome, 'hairDark') - hairDark) + Math.abs(amountOf(genome, 'eyeDark') - eyeDark) + Math.abs(amountOf(genome, 'curl') - curl);
+  return ANCESTRIES.reduce((best, next) => (far(next) < far(best) ? next : best));
 }
 
 /** The version of a shape that shows more, and whether it clearly wins. */
@@ -50,28 +61,19 @@ export function mainShape(genome: Genome, feature: FaceTrait): { version: number
   return { version: share >= 0.5 ? a : b, clear: same || Math.max(share, 1 - share) > 0.6 };
 }
 
-const lengthOf = (shape: Measures) => Object.values(shape).reduce((sum, x) => sum + x * x, 0);
-
-/** How strongly the main shape of a feature shows, where 1 is as designed. Plain shapes have no strength. */
-export function strengthOf(genome: Genome, feature: FaceTrait): number | null {
-  const shape = designs(feature)[mainShape(genome, feature).version]?.shape ?? {};
-  if (!Object.keys(shape).length) return null;
-  const now = shapeOf(genome, feature);
-  return (Object.entries(shape) as [Measure, number][]).reduce((sum, [key, value]) => sum + value * (now[key] ?? 0), 0) / lengthOf(shape);
-}
-
-/** Moves the weak genes behind the main shape, until it shows this strongly or they reach their end. */
-export function setStrength(genome: Genome, feature: FaceTrait, strength: number): GeneEdits {
-  const shape = designs(feature)[mainShape(genome, feature).version]?.shape ?? {};
-  const step = strength - (strengthOf(genome, feature) ?? strength);
-  const changes: Changes = {};
-  for (const { feature: of, measure, places } of PLACES.weak) {
-    const value = shape[measure];
-    if (of !== feature || !value) continue;
-    const now = places.reduce((sum, i) => sum + genome.mother[i] + genome.father[i], 0) / (2 * TOP * places.length);
-    Object.assign(changes, even(places, Math.min(1, Math.max(0, now + (step * value) / (2 * WEAK_REACH))), places.map(() => 1)));
+/** Gives a feature one measurement by its weak genes alone, so that nothing else changes. */
+export function setMeasure(genome: Genome, feature: FaceTrait, measure: Measure, value: number): GeneEdits {
+  const { places } = PLACES.weak.find((weak) => weak.feature === feature && weak.measure === measure)!;
+  const middle = Object.fromEntries(places.flatMap((place) => [[place, 0], [place + GENES, TOP]]));
+  // With its weak genes in the middle, only the designed shapes are left.
+  const needed = value - (shapeOf(rewrite(genome, middle), feature)[measure] ?? 0);
+  let [low, high] = [-1, 1];
+  for (let i = 0; i < 20; i++) {
+    const level = (low + high) / 2;
+    if (weakEffect(level) < needed) low = level;
+    else high = level;
   }
-  return changes;
+  return even(places, (high + 1) / 2, places.map(() => 1));
 }
 
 /** The named look that a feature is closest to. */
