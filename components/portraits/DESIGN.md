@@ -29,6 +29,10 @@ scar should feel like part of someone's history, not a sticker.
 
 - **Carved.** Facets follow the planes of a face, and each has one clean tone.
   Warm light, cool shadows, slate backdrop.
+- **Both halves are cut alike.** Small shifts of the nose, brow and mouth keep a face uneven, not the cuts.
+- **A soft plane folds the way it bulges.** So a full cheek is lit as one mass, and a thin one keeps its
+  hard diagonal shadow. It turns when the plane is flat or nearly so, so the change
+  can hardly be seen.
 - **Everyone has a gaze.** Eyes stay bright in shadow and look at the viewer.
 - **Heads are turned slightly,** because a front view hides the nose and jaw.
 - **Expressions are slight** and part of the person. They have no control.

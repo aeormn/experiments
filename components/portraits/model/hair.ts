@@ -329,12 +329,18 @@ const GROWTH: Record<string, Partial<Record<Name, readonly [out: number, down: n
     chinB: [0.12, 0.2], j2: [0.11, 0.18], j0: [0.09, 0.02], j3: [0.12, 0.07], j4: [0.11, 0.14], j5: [0.08, 0.06], k6: [0.04, 0], k5: [0.04, -0.02], a2: [0.015, 0], j6: [0.04, 0.1], throat: [0.04, 0.14],
   },
 };
+for (const grown of [GROWTH['chin beard'], GROWTH.short, GROWTH.full]) {
+  // Halfway between the chin and the throat.
+  const [front, back] = [grown.chinB!, grown.throat ?? [0, 0]];
+  grown.roll = [(front[0] + back[0]) / 2, (front[1] + back[1]) / 2];
+  if (grown.j6) grown.rollSide = grown.roll;
+}
 GROWTH.stubble = GROWTH.short;
 GROWTH.long = GROWTH.full;
 
 const PATCHES = [
   'lipT m1 n7 sub', 'm1 m3 k4 n7', 'chinT j1 m5 lipB', 'chinB j2 j1 chinT', 'j1 j0 m3 m5', 'm3 j0 k5 k4', 'j1 j3 j0', 'j0 j3 k5', 'j3 j5 k6 k5',
-  'j2 j4 j3 j1', 'j4 j5 j3', 'j5 a2 k6', 'throat j6 j2 chinB', 'j6 j4 j2', 'j6 j5 j4',
+  'j2 j4 j3 j1', 'j4 j5 j3', 'j5 a2 k6', 'roll rollSide j2 chinB', 'throat j6 rollSide roll', 'rollSide j4 j2', 'j6 j4 rollSide', 'j6 j5 j4',
 ].map((p) => p.split(' ') as Name[]);
 
 /** How much facial hair shadows the skin at a landmark. */
@@ -346,7 +352,7 @@ export function stubble({ face }: Head): (name: Name) => number {
 }
 
 /** How much of a landmark the beard reaches, 0 to 1. The chin comes first, then the cheeks with the corner of the jaw. */
-const LAST: Partial<Record<Name, number>> = { k4: 0.6, k5: 0.6, k6: 0.6, a2: 0.6, j5: 0.6, j6: 0.3, j0: 0.2, j3: 0.15, j4: 0.15 };
+const LAST: Partial<Record<Name, number>> = { k4: 0.6, k5: 0.6, k6: 0.6, a2: 0.6, j5: 0.6, j6: 0.3, rollSide: 0.2, j0: 0.2, j3: 0.15, j4: 0.15 };
 const covers = ({ growth: { density, reach } }: Face, name: Name): number => smooth(-0.25, 0.1, 0.6 * reach + 0.65 * density - (LAST[name] ?? 0));
 
 export function beard(mesh: Mesh, head: Head): void {

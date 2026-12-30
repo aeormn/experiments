@@ -60,7 +60,7 @@ We tried to improve it and rolled everything back:
 | **Flat facets with curved borders** | Cleaner outlines, most of all on bald heads. The best of these on its own |
 | **Different materials for skin, hair and cloth** | Reddish shadows and shining locks looked plastic again |
 | **Two-tone hair, blended or one tone for each lock** | Didn't work. On so few large planes, grey looks like a painted marking |
-| **Fuller cheeks and a second chin for heavy people** | Fixed the shape. Rolled back with the rest, but worth another try |
+| **Fuller cheeks and a second chin for heavy people** | Fixed the shape. Brought back later without the new rendering |
 
 What we learned:
 
@@ -69,8 +69,7 @@ What we learned:
 - **Judge a whole face beside the original,** and not whether a change fixes a flaw.
 - **Fix ugly facets by changing the shape.** Smoothing only hides them.
 
-Still open: heavy faces look hollow-cheeked, because weight widens the jaw but doesn't fill the
-cheek. Bald heads have too few planes. Skin, hair and cloth look like the same material.
+Still open: bald heads have too few planes. Skin, hair and cloth look like the same material.
 
 The code is on the local branch `look-experiments`, with a page for comparing the looks.
 

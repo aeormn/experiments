@@ -18,6 +18,8 @@ const CENTER = {
   bridge: [0, -0.12, 0.905], supratip: [0, -0.27, 1.025], tip: [0, -0.4, 1.135], under: [0, -0.485, 1.06], sub: [0, -0.53, 0.925],
   lipT: [0, -0.655, 0.965], lipM: [0, -0.73, 0.94], lipL: [0, -0.79, 0.965], lipB: [0, -0.865, 0.895],
   chinT: [0, -1.02, 0.945], chinB: [0, -1.15, 0.855], throat: [0, -1.09, 0.34],
+  // Below the chin, where weight gathers. Without it, this lies flat between its neighbors.
+  roll: [0, 0, 0],
   crown: [0, 1.17, 0], back1: [0, 0.98, -0.6], back2: [0, 0.42, -0.96], back3: [0, -0.12, -0.88], nape: [0, -0.6, -0.6],
 } satisfies Record<string, V3>;
 
@@ -39,7 +41,7 @@ const SIDE = {
   // Mouth
   m1: [0.075, -0.637, 0.957], m2: [0.125, -0.732, 0.915], m3: [0.24, -0.735, 0.83], m4: [0.115, -0.786, 0.93], m5: [0.125, -0.855, 0.87],
   // Jaw
-  j0: [0.385, -0.83, 0.725], j1: [0.17, -1.02, 0.895], j2: [0.15, -1.14, 0.805], j3: [0.415, -0.985, 0.62], j4: [0.365, -1.08, 0.525], j5: [0.63, -0.77, 0.13], j6: [0.3, -1.05, 0.24],
+  j0: [0.385, -0.83, 0.725], j1: [0.17, -1.02, 0.895], j2: [0.15, -1.14, 0.805], j3: [0.415, -0.985, 0.62], j4: [0.365, -1.08, 0.525], j5: [0.63, -0.77, 0.13], j6: [0.3, -1.05, 0.24], rollSide: [0, 0, 0],
   // Where the ear sits, and the skull behind it
   a1: [0.74, 0.12, 0.03], a2: [0.71, -0.36, 0.01],
   s1: [0.42, 1.07, 0.04], s2: [0.665, 0.77, -0.08], s3: [0.47, 0.86, -0.58], s4: [0.765, 0.34, -0.34], s5: [0.52, 0.4, -0.83],
@@ -118,6 +120,21 @@ const MORPHS: Partial<Record<Measure, Partial<Record<Name, V3>>>> = {
   },
 };
 
+/**
+ * What weight does on top of the measurement `fat`, which mostly widens the jaw. It fills the hollow
+ * under the cheekbone, rounds the corner of the jaw, and hangs below the chin.
+ */
+const FULL: Partial<Record<Name, V3>> = {
+  k5: [0.05, 0.035, 0.032], k1: [0.02, -0.02, 0.018], k2: [-0.015, 0, 0], u3: [0.02, 0, 0.012], t: [0.02, 0, 0.01], k3: [0.01, 0, 0], k4: [0.005, 0, 0.028], k6: [0.015, 0.02, 0.05], j0: [0.035, 0.01, 0.03],
+  j3: [0.005, 0, 0.02], j4: [-0.01, -0.015, 0.02], j5: [-0.035, 0.02, 0.01], j6: [0.02, -0.02, 0.04],
+  roll: [0, -0.06, 0.055], rollSide: [0.045, -0.05, 0.045],
+};
+/** With age, the cheek sags over a fold that runs from the nose to the corner of the mouth. */
+const SAG: Partial<Record<Name, V3>> = { k4: [-0.012, 0.01, -0.03], k1: [0.01, 0, 0.012] };
+
+/** Flesh without bone right under it. Its quads fold along whichever diagonal bulges, so a full cheek has no dent. */
+const SOFT = new Set(['k4 k5 k2 k1', 'm3 j0 k5 k4', 'j3 j5 k6 k5']);
+
 type Kind = 'plain' | 'forehead' | 'cheek' | 'nose' | 'socket' | 'lid' | 'nostril' | 'under' | 'chin' | 'upperLip' | 'lowerLip' | 'scalp';
 
 /** Facets of the right half, counterclockwise from outside. */
@@ -140,7 +157,7 @@ const FACETS: readonly (readonly [Kind, Part, string])[] = [
   ['lowerLip', 'mouth', 'lipL m4 m2 lipM | m4 m3 m2 | lipB m5 m4 lipL | m5 m3 m4'],
   ['chin', 'jaw', 'chinT j1 m5 lipB | chinB j2 j1 chinT'],
   ['plain', 'jaw', 'j1 j0 m3 m5 | m3 j0 k5 k4 | j1 j3 j0 | j0 j3 k5 | j3 j5 k6 k5 | j2 j4 j3 j1 | j4 j5 j3 | j5 a2 k6'],
-  ['under', 'jaw', 'throat j6 j2 chinB | j6 j4 j2 | j6 j5 j4'],
+  ['under', 'jaw', 'roll rollSide j2 chinB | throat j6 rollSide roll | rollSide j4 j2 | j6 j4 rollSide | j6 j5 j4'],
   ['plain', 'cheeks', 'k6 a2 a1 k3 | k3 a1 t'],
   ['plain', 'head', 't a1 h3'],
   ['scalp', 'hair', 'hairC h1 s1 crown | h1 h2 s2 s1 | h2 h3 s2 | h3 s4 s2 | h3 a1 s4 | s1 s2 s3 | crown s1 s3 back1 | s2 s4 s5 s3 | s3 s5 back2 back1'],
@@ -160,6 +177,10 @@ export class Head {
   private readonly triangles: (readonly [V3, V3, V3])[] = [];
   /** The middle of the skull, from which hair grows outward. */
   readonly middle: V3;
+  /** How far weight fills the face, from 0 to 1.8. */
+  readonly full: number;
+  /** Soft quads that fold the other way than they are written. */
+  private readonly turned = new Set<readonly Name[]>();
 
   constructor(readonly face: Face) {
     const place = { ...CENTER, ...SIDE } as Record<Name, V3>;
@@ -167,6 +188,11 @@ export class Head {
     for (const [measure, moves] of Object.entries(MORPHS) as [Measure, Partial<Record<Name, V3>>][]) {
       const amount = face.m(measure);
       if (amount === 0) continue;
+      for (const [name, move] of Object.entries(moves) as [Name, V3][]) place[name] = add(place[name], move, amount);
+    }
+    this.full = clamp(face.m('fat'), 0, 1.8);
+    [place.roll, place.rollSide] = [mix(place.chinB, place.throat, 0.4), mix(place.j2, place.j6, 0.42)];
+    for (const [moves, amount] of [[FULL, this.full], [SAG, clamp(face.m('age'))]] as const) {
       for (const [name, move] of Object.entries(moves) as [Name, V3][]) place[name] = add(place[name], move, amount);
     }
     // The mouth makes room for a long or drooping nose.
@@ -179,10 +205,17 @@ export class Head {
       this.left[name] = isCenter(name) ? this.right[name] : this.warp(this.uneven(name, [-x, y, z], -1));
     }
     for (const { points } of POLYGONS) {
+      if (!SOFT.has(points.join(' '))) continue;
+      const dent = ([1, -1] as const).reduce((sum, side) => {
+        const [a, b, c, d] = points.map((name) => this.at(name, side));
+        return sum + side * dot(cross(sub(b, a), sub(c, a)), sub(d, a));
+      }, 0);
+      // Both halves turn together, when the quad is flat or nearly so. A crooked mouth keeps it from being flat on both sides.
+      if (dent > 0) this.turned.add(points);
+    }
+    for (const { points } of POLYGONS) {
       for (const side of [1, -1] as const) {
-        const p = points.map((name) => this.at(name, side));
-        // As drawn: a quad folds at its first corner, so the order decides which way.
-        if (side === -1) p.reverse();
+        const p = this.corners(points, side);
         for (let i = 1; i < p.length - 1; i++) this.triangles.push([p[0], p[i], p[i + 1]]);
       }
     }
@@ -217,6 +250,12 @@ export class Head {
 
   at(name: Name, side: 1 | -1 = 1): V3 {
     return side === 1 ? this.right[name] : this.left[name];
+  }
+
+  /** The corners of a polygon, counterclockwise from outside. A quad folds at the first, so both halves fold alike. */
+  corners(points: readonly Name[], side: 1 | -1): V3[] {
+    const [first, ...rest] = this.turned.has(points) ? [...points.slice(1), points[0]] : points;
+    return [first, ...(side === 1 ? rest : rest.reverse())].map((name) => this.at(name, side));
   }
 
   /** Where a ray from inside leaves the head, or null if it misses. */
@@ -256,9 +295,10 @@ export function skin(mesh: Mesh, head: Head, grown: (name: Name) => number): voi
   const { face } = head;
   POLYGONS.forEach(({ kind, part, points }, i) => {
     for (const side of [1, -1] as const) {
-      const corners = points.map((name) => head.at(name, side));
-      if (side === -1) corners.reverse();
-      const [blush, shade] = TONES[kind];
+      const corners = head.corners(points, side);
+      const [blush, open] = TONES[kind];
+      // A full throat hangs into the light.
+      const shade = kind === 'under' ? lerp(open, 0.88, Math.min(1, head.full / 1.6)) : open;
       const lip = kind === 'upperLip' || kind === 'lowerLip';
       let color = lip ? face.lips : face.skin;
       if (['cheek', 'nose', 'forehead'].includes(kind)) color = darken(color, [0.985, 0.965, 0.95], face.freckles.amount * face.freckles.contrast);
