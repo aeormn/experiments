@@ -132,18 +132,15 @@ an editor. Here half a face can go dark, and hair can melt into the background.
 - *To test:* a close flame shades each facet unevenly, which would weaken the carved look. Try one
   light value for each facet, crossed only by shadows. Compare both on the forehead and cheek.
 
-**Light separates from sculpture first.** One shader now mixes light with the way people are drawn,
-and some shade is painted into the head as if light always came from above. Creases such as
-nostrils stay dark, but the underside of the jaw must be able to catch light from a table. Its painted
-shade also gets lighter with weight, which has to move into the light too.
-Portrait and Family have to look exactly as they do now afterwards. Separating the way people are
-drawn waits for Art styles.
+**Light is already separate from sculpture.** A place can bring its own, and the jaw, neck and eyelids
+catch light from a table. See the [builder notes](components/portraits/DESIGN.md#the-look). Separating
+the way people are drawn waits for Art styles.
 
 Whatever works here stays here. It isn't a reason to change the look of Portrait.
 
 **Steps for the room:**
 
-1. Separate light from sculpture, and compare Portrait and Family with the old pictures pixel by pixel.
+1. *(Done)* Separate light from sculpture. Portrait and Family look the same as before.
 2. Close the underside of the jaw. Look at the dark wedge in front of the ear at the same time,
    because it shares the same points.
 3. Test one light value for each facet, before building any scenery. We expect it to win, because it is

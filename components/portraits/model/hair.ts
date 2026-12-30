@@ -433,7 +433,7 @@ export function beard(mesh: Mesh, head: Head): void {
       ? [row(0, 0, 0), row(0.3, 0.12, 0), row(0.62, 0.38, 0), row(0.86, 0.64, 0.6), row(1, 0.86, 1)]
       : [row(0, 0, 0), row(0.45, 0.12, 0), row(0.8, 0.36, 0.5), row(1, 0.7, 1)];
     mesh.loft(rows.map((r) => [...r].reverse()), (r, k) => paint(80 + r * 10 + k));
-    mesh.polygon([...rows[rows.length - 1]].reverse(), paint(79, 0.7));
+    mesh.polygon([...rows[rows.length - 1]].reverse(), { ...paint(79), open: 0.7 });
   }
   if (face.trim === 'chin beard') {
     lock([add(chin, [0, 0.02, 0.07]), add(chin, [0, -0.14, 0.06]), add(chin, [0, -0.36, 0.02])], 0.12 * full, 0.07 * full, 95);

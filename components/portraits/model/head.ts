@@ -329,9 +329,12 @@ export class Head {
 }
 
 const TONES: Record<Kind, readonly [blush: number, shade: number]> = {
-  plain: [0.1, 1], forehead: [0.05, 1.03], cheek: [0.75, 1], nose: [0.8, 1.02], socket: [0.25, 0.9], lid: [0.2, 0.76], nostril: [0.4, 0.42],
-  under: [0, 0.62], chin: [0.3, 1], upperLip: [0, 0.82], lowerLip: [0, 1.05], scalp: [0, 0.97],
+  plain: [0.1, 1], forehead: [0.05, 1.03], cheek: [0.75, 1], nose: [0.8, 1.02], socket: [0.25, 0.9], lid: [0.2, 1], nostril: [0.4, 0.42],
+  under: [0, 1], chin: [0.3, 1], upperLip: [0, 1], lowerLip: [0, 1.05], scalp: [0, 0.97],
 };
+
+/** What the brow, the jaw and the nose cover from above. */
+const OPEN: Partial<Record<Kind, number>> = { lid: 0.76, under: 0.62, upperLip: 0.82 };
 
 /** Adds the skin. `grown` says how much hair shadows a landmark, 0 to 1. */
 export function skin(mesh: Mesh, head: Head, grown: (name: Name) => number): void {
@@ -339,15 +342,16 @@ export function skin(mesh: Mesh, head: Head, grown: (name: Name) => number): voi
   head.polygons.forEach(({ kind, part, points }, i) => {
     for (const side of [1, -1] as const) {
       const corners = head.corners(points, side);
-      const [blush, open] = TONES[kind];
-      // A full throat hangs into the light.
-      const shade = kind === 'under' ? lerp(open, 0.88, Math.min(1, head.full / 1.6)) : open;
+      const [blush, shade] = TONES[kind];
+      let open = OPEN[kind] ?? 1;
+      // A full throat hangs out from under the jaw.
+      if (kind === 'under') open = lerp(open, 0.88, Math.min(1, head.full / 1.6));
       const lip = kind === 'upperLip' || kind === 'lowerLip';
       let color = lip ? face.lips : face.skin;
       if (['cheek', 'nose', 'forehead'].includes(kind)) color = darken(color, [0.985, 0.965, 0.95], face.freckles.amount * face.freckles.contrast);
       if (kind === 'scalp') color = blend(color, face.hairColor, face.cut === 'shaved' ? 0.2 * (1 - face.receding * 0.6) : 0.75);
       if (!lip) color = blend(color, face.beardColor, 0.55 * (points.reduce((sum, name) => sum + grown(name), 0) / points.length));
-      const paint: Paint = { color, part: kind === 'scalp' && face.cut === 'shaved' ? 'head' : part, blush: blush * face.blush, shade, vary: face.quirk(100 + i * 2 + (side > 0 ? 0 : 1)) };
+      const paint: Paint = { color, part: kind === 'scalp' && face.cut === 'shaved' ? 'head' : part, blush: blush * face.blush, shade, open, vary: face.quirk(100 + i * 2 + (side > 0 ? 0 : 1)) };
       mesh.polygon(corners, paint);
     }
   });
@@ -539,10 +543,11 @@ export function bust(mesh: Mesh, head: Head): void {
     [-0.35, -0.2, neck * 1.1, neck * 1.05], [-1.08, -0.12, neck, neck * 1.0], [-1.42, -0.17, neck * 1.1, neck * 1.05],
     [-1.6, -0.2, neck * 1.55, neck * 1.2], [-1.78, -0.2, neck * 1.7, neck * 1.2],
   ];
-  const shades = [0.6, 0.82, 0.97, 1];
+  // The jaw covers the top of the neck.
+  const open = [0.6, 0.82, 0.97, 1];
   // Rings go down, so the order is turned around to face outward.
   const outside = (rings: V3[][]) => rings.map((r) => [...r].reverse());
-  mesh.loft(outside(throat.map((r) => ring(r, 0, 0.05))), (r, k) => ({ color: face.skin, part: 'build', shade: shades[r], vary: face.quirk(700 + r * 20 + k) }));
+  mesh.loft(outside(throat.map((r) => ring(r, 0, 0.05))), (r, k) => ({ color: face.skin, part: 'build', open: open[r], vary: face.quirk(700 + r * 20 + k) }));
 
   const collar: Ring = [-1.56, -0.2, neck * 1.42, neck * 1.2];
   const cloth: Ring[] = [collar, [-1.7, -0.22, lerp(neck * 1.6, wide, 0.52), 0.53], [-1.92, -0.2, wide * 0.94, 0.62], [-2.25, -0.17, wide * 1.02, 0.7], [-3, -0.15, wide * 1.0, 0.76]];

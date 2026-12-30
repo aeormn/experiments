@@ -13,8 +13,10 @@ export interface Paint {
   part: Part;
   /** How much blood shows in the skin. */
   blush?: number;
-  /** Painted shade: 1 is open, and lower is a crease. */
+  /** Lower is a crease, which is darker in any light. */
   shade?: number;
+  /** How open it is to light from above. The jaw covers the neck, but not from a candle on a table. */
+  open?: number;
   /** Personal variation between facets, -1 to 1. */
   vary?: number;
   /** How much a facet ignores the light. Eyes use this to keep their gaze. */
@@ -36,6 +38,7 @@ export class Mesh {
   readonly normals: number[] = [];
   readonly colors: number[] = [];
   readonly paints: number[] = [];
+  readonly opens: number[] = [];
   readonly parts: number[] = [];
 
   /** Corners run counterclockwise, seen from outside. */
@@ -50,6 +53,7 @@ export class Mesh {
         this.normals.push(...n);
         this.colors.push(...paint.color);
         this.paints.push(paint.blush ?? 0, paint.shade ?? 1, paint.vary ?? 0, paint.glow ?? 0);
+        this.opens.push(paint.open ?? 1);
         this.parts.push(PARTS.indexOf(paint.part));
       }
     }

@@ -43,9 +43,13 @@ scar should feel like part of someone's history, not a sticker.
 The look came from an earlier Rust version. Its painterly style was left out for
 now. The geometry and code here are new.
 
-*(Planned)* **Light becomes separate from the sculpture,** so that Environment can bring its own. The
-light described here stays the default, and pictures made with it must not change. See
-[Environment](../../DESIGN.md#environment).
+**Light is separate from the sculpture,** so that [Environment](../../DESIGN.md#environment) can bring
+its own. The light described here is the default, and pictures made with it must not change.
+
+- **Creases are darker in any light:** nostrils, the bowl of the ear, the inner side of a lock.
+- **Other parts are only covered from above:** upper eyelids, the upper lip, the underside of the jaw,
+  the neck. The sculpture says how covered they are, and the light says how much of it comes from
+  above. A low flame reaches them. A full throat is less covered.
 
 ## Large masses and small planes
 
@@ -295,6 +299,10 @@ saves to protect could only add them at the end.
 - Age lines sometimes look drawn on rather than carved.
 - Several bold features at full strength can become caricature.
 - Hair, beards and coloring still do much of the work of telling people apart.
+- **Very heavy faces break into separate bulges.** Cheek, mouth, chin and throat each stand out, with
+  dents between them, where fat should join them into a few full masses. It shows in the usual
+  light, and much more in light from below. The dark triangle beside the mouth is probably part
+  of it. *Later:* Anatomy, with fat as a layer over bone. Judge it in both lights.
 - Weight changes the face more than the neck and shoulders.
 - A nose bent toward the light is hard to see until the head turns.
 
@@ -312,7 +320,8 @@ saves to protect could only add them at the end.
 - [head.ts](model/head.ts): landmarks, facets and what each measurement moves.
 - [hair.ts](model/hair.ts), [marks.ts](model/marks.ts): hair and beards; scars and age
   lines.
-- [render.ts](render.ts): light and framing.
+- [light.ts](light.ts): what shines on a person, and the default light.
+- [render.ts](render.ts): drawing and framing.
 
 There is nothing to install or run here. Demos import these files directly and bring
 their own Three.js. Two settings make that work, in the demo's `vite.config.ts` and
