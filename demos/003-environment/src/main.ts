@@ -61,10 +61,12 @@ function start(studio: Studio, canvas: HTMLCanvasElement): void {
     frame = 0;
     const [width, height] = [Math.round(canvas.clientWidth * density()), Math.round(canvas.clientHeight * density())];
     if (sitter && width && height) {
-      room.light(candle / 100, still.matches ? CALM : burn(now / 1000));
-      // A wide picture leaves room for the shadow on the wall.
-      const shift = 0.5 * Math.min(1, Math.max(0, width / height - 1));
-      studio.show(sitter, { center: [0, -0.16, 0], reach: 1.72, yaw, shift }, width, height);
+      const aspect = width / height;
+      const tall = Math.min(1, Math.max(0, (1.4 - aspect) / 0.55));
+      room.light(candle / 100, tall, still.matches ? CALM : burn(now / 1000));
+      // A wide picture leaves room for the shadow on the wall, and a tall one for the candle.
+      const shift = 0.5 * Math.min(1, Math.max(0, aspect - 1)) - 0.25 * tall;
+      studio.show(sitter, { center: [0, -0.16, 0], reach: 1.72 + 0.23 * tall, yaw, shift }, width, height);
     }
     if (!still.matches) invalidate();
   }

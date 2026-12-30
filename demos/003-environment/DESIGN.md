@@ -15,6 +15,7 @@ a beam or a table has to add something.
   light comes back from the room, so that the dark side is almost black but not empty.
 - **The candle moves, and so does the shadow.** Close by, it is huge and swallows half the room. Further away, it
   shrinks to a clear outline.
+- **A tall picture is framed anew.** The candle stands more in front, so that a phone shows it too.
 - **Dragging turns the person.** The candle and the wall stay still, so the light moves across the face.
 - **The flame is mostly calm.** Now and then a draft passes, and light and shadow move together.
   It stands still for people who prefer less motion.
@@ -28,7 +29,7 @@ pasted here.
 
 ## Known weaknesses
 
-- On a phone the candle is outside the picture. Only its glow on the wall shows where it is.
+- On a phone the candle leaves the picture once it is further away. Then only its glow shows where it is.
 - With long hair and a close candle, the shadow fills the whole right side and has no outline.
 
 ## Working on it

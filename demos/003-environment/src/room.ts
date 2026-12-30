@@ -19,6 +19,8 @@ const FACE: V3 = [0, -0.3, 0.55];
 /** The candle's distance from there, and the side it stands on. */
 const DISTANCE = [1.85, 5.2] as const;
 const SIDE = [-0.86, -0.66] as const;
+/** In a tall picture it stands more in front, or it would be outside. */
+const SIDE_TALL = -0.62;
 /** The distance at which a picture is as bright as the colors say. */
 const USUAL = 2.4;
 
@@ -148,10 +150,10 @@ export class Room {
     this.adapted = Math.min(1.7, Math.max(0.8, (0.3 / brightness(faceOf(person).skin)) ** 0.3));
   }
 
-  /** `far` is the distance of the candle, from 0 to 1. */
-  light(far: number, { glow, lean, height }: Burning): void {
+  /** `far` is the distance of the candle, and `tall` how narrow the picture is, both from 0 to 1. */
+  light(far: number, tall: number, { glow, lean, height }: Burning): void {
     const distance = DISTANCE[0] * (DISTANCE[1] / DISTANCE[0]) ** far;
-    const side = lerp(SIDE[0], SIDE[1], far);
+    const side = lerp(lerp(SIDE[0], SIDE[1], far), SIDE_TALL, tall);
     this.candle.position.set(FACE[0] + Math.sin(side) * distance, FACE[1] - 0.12, FACE[2] + Math.cos(side) * distance);
     const { x, y, z } = this.candle.position;
 
