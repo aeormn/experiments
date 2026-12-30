@@ -69,11 +69,17 @@ other has the same ones cut smaller. We use such heads **to test ours, not as a 
 | George Bridgman | Heads as blocks and wedges, rougher than Loomis |
 | Uldis Zarins, [*Form of the Head and Neck*](https://anatomy4sculptors.com/blog/form-of-the-head-and-neck-book/) | How sex, age, ancestry and fat change the form. The same authors describe [building a head from large to small](https://anatomy4sculptors.com/blog/forming-the-head-simple-to-complex/) |
 | [3D Facial Norms](https://www.facebase.org/resources/human/facial_norms/notes/) | Real proportions, by sex and age. Only people of European descent, aged 3 to 40. For finding accidents, not for pulling faces to the average |
+| Unfinished wooden sculptures and medieval portrait busts | Where a carver decides that one cut is enough. Not studied yet |
 | Jean-Antoine Houdon, [*Écorché*](https://www.getty.edu/publications/artists-things/things/ecorche/) | Muscles without skin, for the Anatomy experiment |
 | James Gurney, [*Plane Heads*](https://gurneyjourney.blogspot.com/2014/07/plane-heads.html) | A comparison of several plane heads |
 
 We know these from web pages and memory, and haven't studied the books. Statistical heads made
 from scans, such as FLAME, don't suit us: they aim for smooth, average realism.
+
+**Ours has ten masses:** forehead with the brow, side of the head, eye sockets, ridge, side and base of the
+nose, front of the cheek, mouth, chin, and underside of the jaw. The skull is separate. Which plane
+belongs where was chosen by hand, in a temporary script. The list moves into the project when
+Art styles needs it.
 
 **First test (2026-12-30).** We drew 20 people with each large mass in one tone, and measured 300
 for planes that stand out from their mass.
@@ -84,17 +90,34 @@ for planes that stand out from their mass.
   people, at any age or weight, so it said nothing about the person. *Fixed:* the bone beside
   the eye sat too deep, so the temple folded inward. Brow, temple and cheekbone now share a
   plane, and the eye socket ends in one clean edge.
-- **The dark wedge in front of the ear is mostly a flaw.** About 80% of thin and average people
-  have it from the side, at any age.
+- **The dark wedge in front of the ear is mostly a flaw,** but a small one. About 80% of thin and average
+  people have it from the side, at any age. It hardly shows from the usual angle, and real heads
+  have some shadow there. *Later:* look at it while closing the jaw, and leave it if it needs more
+  than a nudge.
 - **The hollow cheek is character.** From the side, it goes from 98% of thin old people to none of
   the heavy young ones. Keep it.
-- **Not a flaw:** strong contrast at the nose, eyelids, lips and corner of the forehead.
-
+- **Not a flaw:** strong contrast at the nose, eyelids, lips and corner of the forehead. Nor is the soft
+  turn from the front of the cheek to its side, which spreads over several planes.
 - **A dark crease in heavy cheeks was a flaw.** It followed weight, but made full faces look
   gaunt. *Fixed:* weight now covers the step below the cheekbone.
+- **A dark triangle beside the mouth is left alone.** It shows on heavy people turned away from the
+  usual side. It can pass for a fold, but is sharp on young faces.
 
 A plane that stands out on everyone is a flaw. One that follows age or weight is character, if
 it fits that person.
+
+**How to use the test:**
+
+- **It finds suspects, and a person decides.** It also flags nostrils and lips, which should stand out.
+- **How often a flaw appears isn't how much it matters.** One beside the eyes, seen from the usual
+  angle, matters more than one in profile.
+- **Don't trust the number alone.** One cut nearly emptied the list, but dented almost every face.
+- **Look for the point that sits wrong** before cutting planes differently. New cuts alone only moved
+  the spike beside the eye.
+- **Close the gap each person has.** One fixed amount fixed typical heavy cheeks, but not the worst.
+- **Compare the same people before and after,** from both sides, the front and in profile. Keep a fixed cast
+  of about 20 with the awkward ones in it: young and old, thin and heavy, palest and darkest, shaved,
+  bearded, scarred.
 
 ## A character has two parts
 
@@ -227,7 +250,8 @@ Ancestries differ.
 Parts often cut through each other, such as skin through hair, and there is a hole between
 the jaw and the neck. The cause is general. Parts are built separately and kept apart by
 fixed distances. Hair is placed only at a few points, so it can cut through the head between
-them. The underside of the head was never closed.
+them. The underside of the head was never closed. From behind, a shaved skull also ends in a jagged edge
+over the neck.
 
 *(Planned)* General rules instead of one fix for each case:
 

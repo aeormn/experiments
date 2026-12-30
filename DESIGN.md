@@ -49,7 +49,7 @@ Nothing here is built yet. Names are provisional, and the order can change.
 
 **Decided 2026-12-30: the original carved look stays.** Flat facets, one tone each, and one
 material for skin, hair and cloth. It began as a meeting of Warcraft 3 and Mount & Blade, and
-became something of its own.
+became something of its own: **painted wooden portrait sculpture** describes it best.
 
 We tried to improve it and rolled everything back:
 
@@ -68,8 +68,20 @@ What we learned:
   Each change took a little of it away and seemed like an improvement on its own.
 - **Judge a whole face beside the original,** and not whether a change fixes a flaw.
 - **Fix ugly facets by changing the shape.** Smoothing only hides them.
+- **People may be awkward, severe or ugly.** Making them prettier is a step back.
 
-Still open: skin, hair and cloth look like the same material.
+**The sculpting is done for now.** Wrinkles, cheeks, bald heads and the bone beside the eye are fixed.
+More polishing would risk the roughness, and Anatomy may change how landmarks are placed. What we
+left is in the [builder notes](components/portraits/DESIGN.md#large-masses-and-small-planes).
+
+Still open:
+
+- **Skin, hair and cloth look like the same material.** The next idea is to tell them apart by shape,
+  under the same matte light: broad, quiet planes for skin, long overlapping wedges for hair, short
+  broken ones for beards, and thick edges and a few uneven folds for cloth. The collar is a
+  good place to start. It would help to have such clothes before the snowy field.
+- **Eyes are alike.** Heavier upper lids on some people, and more variety in how much white shows,
+  could tell a tired face from an anxious one. Keep the faceted iris, the gaze and the highlight.
 
 The code is on the local branch `look-experiments`, with a page for comparing the looks.
 
@@ -122,11 +134,25 @@ an editor. Here half a face can go dark, and hair can melt into the background.
 
 **Light separates from sculpture first.** One shader now mixes light with the way people are drawn,
 and some shade is painted into the head as if light always came from above. Creases such as
-nostrils stay dark, but the underside of the jaw must be able to catch light from a table.
+nostrils stay dark, but the underside of the jaw must be able to catch light from a table. Its painted
+shade also gets lighter with weight, which has to move into the light too.
 Portrait and Family have to look exactly as they do now afterwards. Separating the way people are
 drawn waits for Art styles.
 
 Whatever works here stays here. It isn't a reason to change the look of Portrait.
+
+**Steps for the room:**
+
+1. Separate light from sculpture, and compare Portrait and Family with the old pictures pixel by pixel.
+2. Close the underside of the jaw. Look at the dark wedge in front of the ear at the same time,
+   because it shares the same points.
+3. Test one light value for each facet, before building any scenery. We expect it to win, because it is
+   the same rule as one tone for each facet, and flicker would make whole planes brighten and dim. The
+   forehead may look too flat right beside a flame.
+4. Build the room.
+
+*Open:* how dark the dark side may get. We suggest almost black, as long as the lit side keeps one
+eye, the nose and the mouth. The first test should show it.
 
 How to judge it:
 
@@ -147,6 +173,9 @@ eye. With 2,000, a finished portrait. What goes first and what stays is the answ
   unusual. A hooked nose gets attention, and a plain ear gets three strokes or none.
 - **Strokes may cross facets** and leave small ones out, but the large masses stay. Only the
   person must remain recognizable, not the carving.
+- **The painter starts from the large masses.** Every plane of the face is already
+  [sorted into them](components/portraits/DESIGN.md#large-masses-and-small-planes), which says where the
+  first 40 strokes go.
 - **A painter also chooses the light, the pose and the crop,** so a style may bring its own.
 
 *The test:* at how few strokes can you still pick the person out of a lineup?
@@ -169,6 +198,12 @@ dogs can then share the same layers, each with its own skeleton.
 
 - **It moves landmarks and doesn't simulate flesh.** The facets are still designed. This keeps
   the carved look and the speed, and scars and hair stay attached.
+- **Bone and fat matter most for a face at rest.** Muscles barely shape its surface, according to
+  *Form of the Head and Neck*. They matter once it moves.
+- **How planes are cut may follow from bone and fat too.** The same diagonal from cheekbone to chin
+  appears on almost everyone, so an expressive feature became part of the pattern. It shouldn't be
+  random, or families would look less alike. A cut can change only while the planes are nearly flat,
+  or the face jumps when a slider moves.
 - **Temperament separates from anatomy.** Both use the same measurements now, so a sad
   expression partly cancels a brow that was stern from birth. Muscles should act on top of bone.
 - **Aim for a closed solid.** It removes many visible gaps, and [3D printing](#3d-export) needs it.
