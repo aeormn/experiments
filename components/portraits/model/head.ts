@@ -147,8 +147,8 @@ const FACETS: readonly (readonly [Kind, Part, string])[] = [
   ['plain', 'nose', 'nasion n1 b1 glab'],
   ['socket', 'eyes', 'n1 n4 b1 | n4 e1 c1 | n4 c1 b1'],
   ['lid', 'eyes', 'c1 c2 b1 | c2 b2 b1 | c2 c3 b2 | c3 b3 b2 | c3 c4 b3'],
-  ['socket', 'eyes', 'e1 e2 c2 c1 | e2 e3 c3 c2 | e3 e4 c4 c3 | e4 u3 c4'],
-  ['plain', 'cheeks', 'c4 t b3 | u3 t c4 | u3 k2 k3 t'],
+  ['socket', 'eyes', 'e1 e2 c2 c1 | e2 e3 c3 c2 | e3 e4 c4 c3 | e4 u3 c4 | c4 u3 b3'],
+  ['plain', 'cheeks', 'u3 t b3 | k2 k3 t u3'],
   ['nose', 'nose', 'bridge n2 n1 nasion | supratip n8 n2 bridge | tip n3 n8 supratip | n3 n6 n5 n8 | under n3 tip | n7 n6 n3'],
   ['plain', 'nose', 'n2 n5 n4 n1 | n8 n5 n2'],
   ['nostril', 'nose', 'sub n7 n3 under'],
@@ -218,6 +218,12 @@ export class Head {
     for (const [moves, amount] of [[FULL, this.full], [SAG, clamp(face.m('age'))]] as const) {
       for (const [name, move] of Object.entries(moves) as [Name, V3][]) place[name] = add(place[name], move, amount);
     }
+    // The bone beside the eye comes out as far as brow, temple and cheekbone, or the temple would fold inward.
+    const temple = unit(cross(sub(place.t, place.k2), sub(place.b3, place.k2)));
+    const sunk = Math.max(0, dot(temple, sub(place.k2, place.u3)));
+    place.u3 = add(place.u3, temple, sunk);
+    // The cheek below follows, or it would dent instead.
+    place.k1 = add(place.k1, temple, 0.8 * sunk);
     this.polygons = face.cut === 'shaved' ? POLYGONS.shaved : POLYGONS.usual;
     // Between two points of the skull, and pushed out to where a round one would be.
     const between = (a: Name, b: Name, t = 0.5): V3 => {

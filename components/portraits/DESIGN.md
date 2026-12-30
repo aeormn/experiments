@@ -75,8 +75,10 @@ for planes that stand out from their mass.
 
 - **The large masses work.** Front, side and underside alone already read as a head. With eye
   sockets, nose, mouth and cheeks added, people can be told apart.
-- **The spike beside the outer eye is a flaw.** Two bright slivers meet there in 83 to 99% of
-  people, at any age or weight, so it says nothing about the person. The temple folds inward.
+- **The spike beside the outer eye was a flaw.** Two bright slivers met there in 83 to 99% of
+  people, at any age or weight, so it said nothing about the person. *Fixed:* the bone beside
+  the eye sat too deep, so the temple folded inward. Brow, temple and cheekbone now share a
+  plane, and the eye socket ends in one clean edge.
 - **The dark wedge in front of the ear is mostly a flaw.** About 80% of thin and average people
   have it from the side, at any age.
 - **The hollow cheek is character.** From the side, it goes from 98% of thin old people to none of

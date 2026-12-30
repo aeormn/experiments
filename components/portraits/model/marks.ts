@@ -65,8 +65,8 @@ export function lines(mesh: Mesh, head: Head): void {
     line([mix(at('n6'), at('k4'), 0.35), mix(at('k4'), at('k5'), 0.04), mix(mix(at('k4'), at('m3'), 0.7), at('k5'), 0.12)], 0.011, fold(34, 66));
     line([mix(at('u1'), at('e6'), 0.35), mix(at('u2'), at('e5'), 0.3), mix(at('u3'), at('e4'), 0.35)], 0.012, cut(40, 68));
     line([mix(at('m3'), at('j0'), 0.3), mix(at('m5'), at('j0'), 0.8), mix(at('j1'), at('j0'), 0.62)], 0.009, fold(56, 82));
-    line([mix(at('c4'), at('u3'), 0.35), mix(at('t'), at('u3'), 0.6)], 0.009, cut(42, 66));
-    line([mix(at('e4'), at('u3'), 0.6), mix(at('k2'), at('u3'), 0.45)], 0.009, cut(46, 70));
+    line([mix(at('b3'), at('u3'), 0.5), mix(at('t'), at('u3'), 0.4)], 0.009, cut(42, 66));
+    line([mix(at('b3'), at('u3'), 0.85), mix(at('k2'), mix(at('t'), at('u3'), 0.5), 0.5)], 0.009, cut(46, 70));
     line([mix(at('b1'), at('glab'), 0.55), mix(at('g1'), at('glabTop'), 0.5)], 0.01, cut(40, 66));
     line([at('k2'), mix(at('k5'), at('k2'), 0.45), mix(at('k5'), at('k6'), 0.25)], 0.012, fold(58, 82) * (face.m('fat') < 0.4 ? 1 : 0));
   }
