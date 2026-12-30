@@ -85,7 +85,11 @@ for planes that stand out from their mass.
   the heavy young ones. Keep it.
 - **Not a flaw:** strong contrast at the nose, eyelids, lips and corner of the forehead.
 
-A plane that stands out on everyone is a flaw. One that follows age or weight is character.
+- **A dark crease in heavy cheeks was a flaw.** It followed weight, but made full faces look
+  gaunt. *Fixed:* weight now covers the step below the cheekbone.
+
+A plane that stands out on everyone is a flaw. One that follows age or weight is character, if
+it fits that person.
 
 ## A character has two parts
 

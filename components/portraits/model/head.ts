@@ -125,10 +125,10 @@ const MORPHS: Partial<Record<Measure, Partial<Record<Name, V3>>>> = {
 
 /**
  * What weight does on top of the measurement `fat`, which mostly widens the jaw. It fills the hollow
- * under the cheekbone, rounds the corner of the jaw, and hangs below the chin.
+ * under the cheekbone, covers the step below the bone, rounds the corner of the jaw, and hangs below the chin.
  */
 const FULL: Partial<Record<Name, V3>> = {
-  k5: [0.05, 0.035, 0.032], k1: [0.02, -0.02, 0.018], k2: [-0.015, 0, 0], u3: [0.02, 0, 0.012], t: [0.02, 0, 0.01], k3: [0.01, 0, 0], k4: [0.005, 0, 0.028], k6: [0.015, 0.02, 0.05], j0: [0.035, 0.01, 0.03],
+  k5: [0.05, 0.035, 0.052], k1: [0.02, -0.02, 0.018], k2: [-0.015, -0.02, 0.05], u3: [0.02, 0, 0.012], t: [0.02, 0, 0.01], k3: [0.01, 0, 0], k4: [0.005, 0, 0.028], k6: [0.015, 0.02, 0.05], j0: [0.035, 0.01, 0.03],
   j3: [0.005, 0, 0.02], j4: [-0.01, -0.015, 0.02], j5: [-0.035, 0.02, 0.01], j6: [0.02, -0.02, 0.04],
   roll: [0, -0.06, 0.055], rollSide: [0.045, -0.05, 0.045],
 };
@@ -218,6 +218,9 @@ export class Head {
     for (const [moves, amount] of [[FULL, this.full], [SAG, clamp(face.m('age'))]] as const) {
       for (const [name, move] of Object.entries(moves) as [Name, V3][]) place[name] = add(place[name], move, amount);
     }
+    // Weight also covers a cheekbone that sits deep, which would leave a dark crease in a full cheek.
+    const cheek = unit(cross(sub(place.k5, place.k1), sub(place.u3, place.k1)));
+    place.k2 = add(place.k2, cheek, Math.min(1, this.full) * Math.max(0, dot(cheek, sub(place.u3, place.k2))));
     // The bone beside the eye comes out as far as brow, temple and cheekbone, or the temple would fold inward.
     const temple = unit(cross(sub(place.t, place.k2), sub(place.b3, place.k2)));
     const sunk = Math.max(0, dot(temple, sub(place.k2, place.u3)));
