@@ -69,7 +69,7 @@ What we learned:
 - **Judge a whole face beside the original,** and not whether a change fixes a flaw.
 - **Fix ugly facets by changing the shape.** Smoothing only hides them.
 
-Still open: bald heads have too few planes. Skin, hair and cloth look like the same material.
+Still open: skin, hair and cloth look like the same material.
 
 The code is on the local branch `look-experiments`, with a page for comparing the looks.
 

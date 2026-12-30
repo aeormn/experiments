@@ -33,6 +33,8 @@ scar should feel like part of someone's history, not a sticker.
 - **A soft plane folds the way it bulges.** So a full cheek is lit as one mass, and a thin one keeps its
   hard diagonal shadow. It turns when the plane is flat or nearly so, so the change
   can hardly be seen.
+- **A shaved head has more planes on the skull.** Hair hides how few there are. Without it,
+  the outline came to a point at the top and the back.
 - **Everyone has a gaze.** Eyes stay bright in shadow and look at the viewer.
 - **Heads are turned slightly,** because a front view hides the nose and jaw.
 - **Expressions are slight** and part of the person. They have no control.

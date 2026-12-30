@@ -10,7 +10,7 @@ import { noise } from '../rng';
 import type { Measure, Rgb } from '../traits';
 import type { Face } from './face';
 import { blend, tone, type Mesh, type Paint, type Part } from './mesh';
-import { add, clamp, cross, dot, lerp, mix, sub, unit, type V3 } from './vec';
+import { add, clamp, cross, dot, length, lerp, mix, sub, unit, type V3 } from './vec';
 
 /** Points on the center line. */
 const CENTER = {
@@ -21,6 +21,8 @@ const CENTER = {
   // Below the chin, where weight gathers. Without it, this lies flat between its neighbors.
   roll: [0, 0, 0],
   crown: [0, 1.17, 0], back1: [0, 0.98, -0.6], back2: [0, 0.42, -0.96], back3: [0, -0.12, -0.88], nape: [0, -0.6, -0.6],
+  // Between the others, and only used on a shaved head.
+  top: [0, 0, 0], rear: [0, 0, 0], upper: [0, 0, 0], lower: [0, 0, 0],
 } satisfies Record<string, V3>;
 
 /** Points on the right half, which are mirrored to the left. */
@@ -46,6 +48,7 @@ const SIDE = {
   a1: [0.74, 0.12, 0.03], a2: [0.71, -0.36, 0.01],
   s1: [0.42, 1.07, 0.04], s2: [0.665, 0.77, -0.08], s3: [0.47, 0.86, -0.58], s4: [0.765, 0.34, -0.34], s5: [0.52, 0.4, -0.83],
   s6: [0.69, -0.18, -0.34], s7: [0.46, -0.14, -0.73], s8: [0.44, -0.62, -0.42],
+  top1: [0, 0, 0], top2: [0, 0, 0], side: [0, 0, 0], rear1: [0, 0, 0], upper1: [0, 0, 0], lower1: [0, 0, 0],
 } satisfies Record<string, V3>;
 
 type CenterName = keyof typeof CENTER;
@@ -164,9 +167,28 @@ const FACETS: readonly (readonly [Kind, Part, string])[] = [
   ['scalp', 'hair', 'a1 a2 s6 | a1 s6 s4 | s4 s6 s7 s5 | s5 s7 back3 back2 | a2 s8 s6 | s6 s8 s7 | s7 s8 nape back3'],
 ];
 
-export const POLYGONS: readonly { kind: Kind; part: Part; points: readonly Name[] }[] = FACETS.flatMap(([kind, part, list]) =>
-  list.split(' | ').map((polygon) => ({ kind, part, points: polygon.split(' ') as Name[] })),
+/** Hair hides how few planes the skull has. Without hair, its outline needs a few more. */
+const SHAVED: Readonly<Record<string, string>> = {
+  'hairC h1 s1 crown': 'hairC h1 top1 top | top top1 s1 crown',
+  'h1 h2 s2 s1': 'h1 h2 top2 top1 | top1 top2 s2 side | top1 side s1',
+  'h2 h3 s2': 'h2 h3 top2 | h3 s2 top2',
+  's1 s2 s3': 's1 side rear1 | side s2 s3 rear1',
+  'crown s1 s3 back1': 'crown s1 rear1 rear | rear rear1 s3 back1',
+  's2 s4 s5 s3': 's2 s4 s5 upper1 | s2 upper1 s3',
+  's3 s5 back2 back1': 's3 upper1 upper back1 | upper1 s5 back2 upper',
+  's4 s6 s7 s5': 's4 s6 s7 lower1 | s4 lower1 s5',
+  's5 s7 back3 back2': 's5 lower1 lower back2 | lower1 s7 back3 lower',
+};
+
+interface Polygon {
+  kind: Kind;
+  part: Part;
+  points: readonly Name[];
+}
+const polygonsOf = (changes: Readonly<Record<string, string>>): readonly Polygon[] => FACETS.flatMap(([kind, part, list]) =>
+  list.split(' | ').flatMap((polygon) => (changes[polygon] ?? polygon).split(' | ')).map((polygon) => ({ kind, part, points: polygon.split(' ') as Name[] })),
 );
+const POLYGONS = { usual: polygonsOf({}), shaved: polygonsOf(SHAVED) };
 
 export const isCenter = (name: Name): name is CenterName => name in CENTER;
 
@@ -179,6 +201,7 @@ export class Head {
   readonly middle: V3;
   /** How far weight fills the face, from 0 to 1.8. */
   readonly full: number;
+  readonly polygons: readonly Polygon[];
   /** Soft quads that fold the other way than they are written. */
   private readonly turned = new Set<readonly Name[]>();
 
@@ -195,6 +218,17 @@ export class Head {
     for (const [moves, amount] of [[FULL, this.full], [SAG, clamp(face.m('age'))]] as const) {
       for (const [name, move] of Object.entries(moves) as [Name, V3][]) place[name] = add(place[name], move, amount);
     }
+    this.polygons = face.cut === 'shaved' ? POLYGONS.shaved : POLYGONS.usual;
+    // Between two points of the skull, and pushed out to where a round one would be.
+    const between = (a: Name, b: Name, t = 0.5): V3 => {
+      const middle: V3 = [0, 0.18, -0.05];
+      const [p, q] = [sub(place[a], middle), sub(place[b], middle)];
+      return add(middle, unit(mix(p, q, t)), lerp(length(p), length(q), t));
+    };
+    Object.assign(place, {
+      top: between('hairC', 'crown'), top1: between('h1', 's1'), top2: between('h2', 's2'), side: between('s1', 's2'), rear: between('crown', 'back1'), rear1: between('s1', 's3'),
+      upper: between('back1', 'back2'), upper1: between('s3', 's5'), lower: between('back2', 'back3'), lower1: between('s5', 's7'),
+    });
     // The mouth makes room for a long or drooping nose.
     const room = -0.045 * Math.max(0, face.m('noseLength')) - 0.035 * Math.max(0, face.m('tipDroop'));
     for (const name of ['lipT', 'lipM', 'lipL', 'lipB', 'm1', 'm2', 'm3', 'm4', 'm5'] as const) place[name] = add(place[name], [0, room, 0]);
@@ -204,7 +238,7 @@ export class Head {
       this.right[name] = this.warp(this.uneven(name, [x, y, z], 1));
       this.left[name] = isCenter(name) ? this.right[name] : this.warp(this.uneven(name, [-x, y, z], -1));
     }
-    for (const { points } of POLYGONS) {
+    for (const { points } of this.polygons) {
       if (!SOFT.has(points.join(' '))) continue;
       const dent = ([1, -1] as const).reduce((sum, side) => {
         const [a, b, c, d] = points.map((name) => this.at(name, side));
@@ -213,7 +247,7 @@ export class Head {
       // Both halves turn together, when the quad is flat or nearly so. A crooked mouth keeps it from being flat on both sides.
       if (dent > 0) this.turned.add(points);
     }
-    for (const { points } of POLYGONS) {
+    for (const { points } of this.polygons) {
       for (const side of [1, -1] as const) {
         const p = this.corners(points, side);
         for (let i = 1; i < p.length - 1; i++) this.triangles.push([p[0], p[i], p[i + 1]]);
@@ -293,7 +327,7 @@ const TONES: Record<Kind, readonly [blush: number, shade: number]> = {
 /** Adds the skin. `grown` says how much hair shadows a landmark, 0 to 1. */
 export function skin(mesh: Mesh, head: Head, grown: (name: Name) => number): void {
   const { face } = head;
-  POLYGONS.forEach(({ kind, part, points }, i) => {
+  head.polygons.forEach(({ kind, part, points }, i) => {
     for (const side of [1, -1] as const) {
       const corners = head.corners(points, side);
       const [blush, open] = TONES[kind];
