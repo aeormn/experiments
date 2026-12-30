@@ -41,8 +41,8 @@ scar should feel like part of someone's history, not a sticker.
   nearly smooth one. Weight hides cords and apple, and thinness sharpens them.
 - **The Adam's apple is no gene yet.** It follows sex, frame, weight and luck. With the new genome, a mother
   could pass on her father's, as with beards.
-- **Everyone has a gaze.** Eyes stay bright in shadow and look at the viewer. *(Planned)* Environment
-  sets its own rule for eyes in the dark.
+- **Everyone has a gaze.** Eyes stay bright in shadow and look at the viewer. A light
+  can weaken this, as the candle in Environment does.
 - **Heads are turned slightly,** because a front view hides the nose and jaw.
 - **Expressions are slight** and part of the person. They have no control.
 
@@ -56,6 +56,8 @@ its own. The light described here is the default, and pictures made with it must
 - **Other parts are only covered from above:** upper eyelids, the upper lip, the underside of the jaw,
   the neck. The sculpture says how covered they are, and the light says how much of it comes from
   above. A low flame reaches them. A full throat is less covered.
+- **The main light is far away or a flame.** A flame stands at a point, gets weaker with distance, and lights
+  whatever is placed around the person too.
 
 ## Large masses and small planes
 

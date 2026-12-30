@@ -5,7 +5,7 @@ import type { V3 } from './model/vec';
 /** Colors are amounts of red, green and blue light, and may be above 1. Directions point toward the light. */
 export interface Light {
   /** The main light, and the only one that casts shadows. */
-  key: Beam;
+  key: Beam | Flame;
   /** Soft light from above and below. */
   sky: V3;
   ground: V3;
@@ -15,12 +15,21 @@ export interface Light {
   rim: Beam;
   /** How much of this light comes from above, 0 to 1. It decides how dark the covered parts are, such as under the jaw. */
   overhead: number;
-  /** How bright eyes are where they ignore the light. */
+  /** How bright eyes are where they ignore the light, and how far they do, 0 to 1. */
   eyes: number;
+  gaze: number;
 }
 
-interface Beam {
+/** Light from far away, the same everywhere. */
+export interface Beam {
   from: V3;
+  color: V3;
+}
+
+/** A small light close by, which gets weaker with distance. */
+export interface Flame {
+  at: V3;
+  /** How much light it gives at a distance of 1. */
   color: V3;
 }
 
@@ -33,4 +42,5 @@ export const STUDIO: Light = {
   rim: { from: [0.85, 0.3, -0.45], color: [0.42, 0.56, 0.78] },
   overhead: 0.85,
   eyes: 0.95,
+  gaze: 1,
 };

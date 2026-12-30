@@ -5,11 +5,15 @@ import { STUDIO, type Light } from './light';
 import type { Person } from './person';
 import { build, buildEyes, type Bust } from './model/build';
 import { PARTS, type Mesh, type Part } from './model/mesh';
-import type { V3 } from './model/vec';
 
 /** Turned toward the light, which shows the nose and jaw. */
 export const DEFAULT_YAW = -0.42;
 const DISTANCE = 10;
+/** The nearest and farthest that a flame casts shadows. */
+const NEAR = 0.3;
+const FAR = 14;
+/** How far around the chest a flame casts shadows. */
+const AROUND = 2.7;
 
 const vertexShader = /* glsl */ `
   attribute vec3 tint;
@@ -17,8 +21,8 @@ const vertexShader = /* glsl */ `
   attribute float open;
   attribute float part;
   uniform mat4 toLight;
-  varying vec3 vNormal, vTint, vWorld, vLight;
-  varying vec4 vPaint;
+  varying vec3 vNormal, vTint, vWorld;
+  varying vec4 vPaint, vLight;
   varying float vOpen, vPart;
   void main() {
     vec4 world = modelMatrix * vec4(position, 1.0);
@@ -28,28 +32,56 @@ const vertexShader = /* glsl */ `
     vPaint = paint;
     vOpen = open;
     vPart = part;
-    vLight = (toLight * world).xyz * 0.5 + 0.5;
+#ifdef FLAME
+    vLight = toLight * world;
+#else
+    vLight = vec4((toLight * world).xyz * 0.5 + 0.5, 1.0);
+#endif
     gl_Position = projectionMatrix * viewMatrix * world;
   }`;
 
 const fragmentShader = /* glsl */ `
   uniform sampler2D shadowMap;
+  // The direction of a far light, or the place of a flame.
   uniform vec3 keyFrom, keyColor, skyColor, groundColor, fillFrom, fillColor, rimFrom, rimColor;
-  uniform float overhead, eyes;
+  uniform float overhead, eyes, gaze, grain;
   uniform float hovered;
-  varying vec3 vNormal, vTint, vWorld, vLight;
-  varying vec4 vPaint;
+  varying vec3 vNormal, vTint, vWorld;
+  varying vec4 vPaint, vLight;
   varying float vOpen, vPart;
 
+#ifdef FLAME
+  // Depth in a flame's view is squeezed far away, and biases need real distances.
+  float away(float depth) { return NEAR * FAR / (FAR - depth * (FAR - NEAR)); }
   float lit(vec3 n) {
+    vec3 at = vLight.xyz / vLight.w * 0.5 + 0.5;
+    if (vLight.w < NEAR || min(at.x, at.y) < 0.0 || max(at.x, at.y) > 1.0) return 1.0;
+    // A slanted facet crosses more depth within one point of the map.
+    float facing = max(dot(n, normalize(keyFrom - vWorld)), 0.08);
+    float bias = 0.012 + 3.2 * grain * vLight.w * min(sqrt(1.0 - facing * facing) / facing, 5.0);
+    float sum = 0.0;
+    for (int x = -2; x <= 2; x++)
+      for (int y = -2; y <= 2; y++)
+        sum += step(away(at.z) - bias, away(texture2D(shadowMap, at.xy + vec2(x, y) * 0.0006).r));
+    return sum / 25.0;
+  }
+  float reaching(vec3 n) {
+    vec3 to = keyFrom - vWorld;
+    return max(dot(n, normalize(to)), 0.0) / dot(to, to) * lit(n);
+  }
+#else
+  float lit(vec3 n) {
+    vec3 at = vLight.xyz;
     // Facets lean away from the light by a little more bias, so they don't shadow themselves.
     float bias = 0.0025 + 0.006 * (1.0 - max(dot(n, keyFrom), 0.0));
     float sum = 0.0;
     for (int x = -2; x <= 2; x++)
       for (int y = -2; y <= 2; y++)
-        sum += step(vLight.z - bias, texture2D(shadowMap, vLight.xy + vec2(x, y) * 0.0009).r);
+        sum += step(at.z - bias, texture2D(shadowMap, at.xy + vec2(x, y) * 0.0009).r);
     return sum / 25.0;
   }
+  float reaching(vec3 n) { return max(dot(n, keyFrom), 0.0) * lit(n); }
+#endif
 
   void main() {
     vec3 n = normalize(vNormal);
@@ -59,16 +91,20 @@ const fragmentShader = /* glsl */ `
 
     vec3 albedo = base * (1.0 + 0.05 * vary);
     albedo = mix(albedo, albedo * vec3(1.10, 0.86, 0.82), blush * 0.55);
-    float key = max(dot(n, keyFrom), 0.0) * lit(n);
+    float key = reaching(n);
     vec3 sky = mix(groundColor, skyColor, n.y * 0.5 + 0.5);
     float fill = max(dot(n, fillFrom), 0.0);
     vec3 color = albedo * (sky + keyColor * key + fillColor * fill) * mix(1.0, shade, 0.85) * mix(1.0, vOpen, overhead);
     float edge = pow(1.0 - max(dot(n, toEye), 0.0), 2.5) * max(dot(n, rimFrom), 0.0);
     color += rimColor * edge * 0.5 * (0.25 + albedo);
-    color = mix(color, base * eyes, glow);
+    color = mix(color, base * eyes, glow * gaze);
     if (abs(vPart - hovered) < 0.5) color = color * 1.16 + vec3(0.022, 0.017, 0.010);
     color /= 1.0 + max(color - 0.65, 0.0);
     gl_FragColor = vec4(pow(color, vec3(1.0 / 2.2)), 1.0);
+#ifdef FLAME
+    // The glow on a dark wall would show steps.
+    gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+#endif
   }`;
 
 const backdropShader = /* glsl */ `
@@ -89,6 +125,8 @@ export interface View {
   /** Half of the visible height. */
   reach: number;
   yaw: number;
+  /** Moves the camera to the right, whichever way the bust faces. */
+  shift?: number;
 }
 
 export const PORTRAIT: Omit<View, 'yaw'> = { center: [0, -0.13, 0], reach: 1.76 };
@@ -139,9 +177,11 @@ function geometryOf(mesh: Mesh): THREE.BufferGeometry {
 export class Studio {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
+  /** What stands around the person, and doesn't turn with them. Only what is on layer 0 casts shadows. */
+  readonly place = new THREE.Group();
   private readonly backdrop = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(20, 1, 1, 30);
-  private readonly lamp = new THREE.OrthographicCamera(-2.7, 2.7, 2.7, -2.7, 1, 14);
+  private lamp: THREE.Camera | null = null;
   private readonly shadow: THREE.WebGLRenderTarget;
   private readonly material: THREE.ShaderMaterial;
   private readonly wall: THREE.ShaderMaterial;
@@ -155,21 +195,15 @@ export class Studio {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.autoClear = false;
     this.shadow = new THREE.WebGLRenderTarget(1536, 1536, { depthTexture: new THREE.DepthTexture(1536, 1536, THREE.FloatType) });
-    const direction = (v: V3) => new THREE.Vector3(...v).normalize();
-    const keyFrom = direction(light.key.from);
-    this.lamp.position.copy(keyFrom).multiplyScalar(7).add(new THREE.Vector3(0, -0.4, 0));
-    this.lamp.lookAt(0, -0.4, 0);
-    this.lamp.updateMatrixWorld(true);
-    const toLight = new THREE.Matrix4().multiplyMatrices(this.lamp.projectionMatrix, this.lamp.matrixWorldInverse);
     this.material = new THREE.ShaderMaterial({
       vertexShader, fragmentShader,
       uniforms: {
-        shadowMap: { value: this.shadow.depthTexture }, toLight: { value: toLight }, hovered: { value: -1 },
-        keyFrom: { value: keyFrom }, keyColor: { value: light.key.color },
-        skyColor: { value: light.sky }, groundColor: { value: light.ground },
-        fillFrom: { value: direction(light.fill.from) }, fillColor: { value: light.fill.color },
-        rimFrom: { value: direction(light.rim.from) }, rimColor: { value: light.rim.color },
-        overhead: { value: light.overhead }, eyes: { value: light.eyes },
+        shadowMap: { value: this.shadow.depthTexture }, toLight: { value: new THREE.Matrix4() }, hovered: { value: -1 },
+        keyFrom: { value: new THREE.Vector3() }, keyColor: { value: [0, 0, 0] },
+        skyColor: { value: [0, 0, 0] }, groundColor: { value: [0, 0, 0] },
+        fillFrom: { value: new THREE.Vector3() }, fillColor: { value: [0, 0, 0] },
+        rimFrom: { value: new THREE.Vector3() }, rimColor: { value: [0, 0, 0] },
+        overhead: { value: 0 }, eyes: { value: 0 }, gaze: { value: 0 }, grain: { value: 0 },
       },
     });
     this.wall = new THREE.ShaderMaterial({
@@ -179,6 +213,51 @@ export class Studio {
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.wall);
     quad.frustumCulled = false;
     this.backdrop.add(quad);
+    this.camera.layers.enable(1);
+    this.scene.add(this.place);
+    this.shine(light);
+  }
+
+  /** Changes the light. This is cheap enough for every frame, as long as a flame stays a flame. */
+  shine(light: Light): void {
+    const { key, fill, rim } = light;
+    const { uniforms } = this.material;
+    const flame = 'at' in key;
+    let { lamp } = this;
+    if (!lamp || flame !== lamp instanceof THREE.PerspectiveCamera) {
+      lamp = this.lamp = flame ? new THREE.PerspectiveCamera(90, 1, NEAR, FAR) : new THREE.OrthographicCamera(-2.7, 2.7, 2.7, -2.7, 1, 14);
+      this.material.defines = flame ? { FLAME: '', NEAR: NEAR.toFixed(2), FAR: FAR.toFixed(2) } : {};
+      this.material.needsUpdate = true;
+      // A flame's view is wider, so it needs more points.
+      if (flame) this.shadow.setSize(2048, 2048);
+    }
+    if (flame) {
+      uniforms.keyFrom.value.set(...key.at);
+      lamp.position.set(...key.at);
+      lamp.lookAt(0, -0.7, 0);
+      // The view is only as wide as it has to be, which keeps shadows sharp when the flame is far away.
+      if (lamp instanceof THREE.PerspectiveCamera) {
+        const half = Math.asin(Math.min(0.87, AROUND / Math.hypot(key.at[0], key.at[1] + 0.7, key.at[2])));
+        lamp.fov = THREE.MathUtils.radToDeg(2 * half);
+        lamp.updateProjectionMatrix();
+        uniforms.grain.value = (2 * Math.tan(half)) / this.shadow.width;
+      }
+    } else {
+      uniforms.keyFrom.value.set(...key.from).normalize();
+      lamp.position.copy(uniforms.keyFrom.value).multiplyScalar(7).add(new THREE.Vector3(0, -0.4, 0));
+      lamp.lookAt(0, -0.4, 0);
+    }
+    lamp.updateMatrixWorld(true);
+    uniforms.toLight.value.multiplyMatrices(lamp.projectionMatrix, lamp.matrixWorldInverse);
+    uniforms.fillFrom.value.set(...fill.from).normalize();
+    uniforms.rimFrom.value.set(...rim.from).normalize();
+    const values = { keyColor: key.color, skyColor: light.sky, groundColor: light.ground, fillColor: fill.color, rimColor: rim.color, overhead: light.overhead, eyes: light.eyes, gaze: light.gaze };
+    for (const [name, value] of Object.entries(values)) uniforms[name].value = value;
+  }
+
+  /** Something for the place, cut and lit like a person. */
+  carve(mesh: Mesh): THREE.Mesh {
+    return new THREE.Mesh(geometryOf(mesh), this.material);
   }
 
   sitter(person: Person): Sitter {
@@ -192,7 +271,7 @@ export class Studio {
     const reach = view.reach * Math.max(1, 0.8 / aspect);
     this.camera.aspect = aspect;
     this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(reach / DISTANCE));
-    this.camera.position.set(center.x, center.y, DISTANCE);
+    this.camera.position.set(center.x + (view.shift ?? 0), center.y, DISTANCE);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld(true);
   }
@@ -207,7 +286,7 @@ export class Studio {
     this.scene.overrideMaterial = this.depth;
     renderer.setRenderTarget(this.shadow);
     renderer.clear();
-    renderer.render(this.scene, this.lamp);
+    renderer.render(this.scene, this.lamp!);
     this.scene.overrideMaterial = null;
 
     renderer.setRenderTarget(target);

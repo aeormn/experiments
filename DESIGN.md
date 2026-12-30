@@ -14,6 +14,7 @@ Give an idea its own entry when it changes what the visitor is there to do.
 - **Family** changes grandparents and shows who inherits it. It draws people with the
   same builder, but the visitor is there to experiment and not to make someone.
   A dynasty simulator belongs elsewhere.
+- **Environment** puts someone in a place and changes the place. It doesn't change who they are.
 - **Procedural Landscapes** lets visitors walk one region and tune its
   generation and rendering in place. Combat builds deserve their own
   experiment with a simple arena.
@@ -30,7 +31,7 @@ idea, but builds on the shared [portrait builder](components/portraits/DESIGN.md
 add to it. For now they explore generation and rendering, not games. Tiny Planet and
 Procedural Landscapes wait. People with bodies could one day live in both.
 
-Nothing here is built yet. Names are provisional, and the order can change.
+Only the candlelit room of Environment is built so far. Names are provisional, and the order can change.
 
 | | Experiment | Question | Needs |
 |---|---|---|---|
@@ -142,8 +143,8 @@ Whatever works here stays here. It isn't a reason to change the look of Portrait
 2. *(Done)* Close the underside of the jaw, and give the neck a shape.
 3. *(Done)* Test one light value for each facet. There was no visible difference, not even with a close flame, so
    light stays at every point. If skin ever looks airbrushed beside a flame, switching is a small change.
-4. Build the room, starting with the person, the flame and a plain wall that catches the person's shadow.
-   Judge that before adding scenery.
+4. *(Done)* Build the room: the person, the flame and a plain wall that catches the person's shadow. It
+   works without more scenery. See the [demo](demos/003-environment/DESIGN.md).
 
 The dark side may get almost black, as long as the lit side keeps one eye, the nose and the mouth.
 

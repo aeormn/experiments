@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Bring a candle closer to someone's face, and see what the dark takes and what it leaves." />
+    <meta name="theme-color" content="#0c0907" />
+    <title>Environment</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23f0b560' d='M8 1l3 5-1 3H6L5 6z'/><path fill='%23d8c6a4' d='M6 10h4v6H6z'/></svg>" />
+  </head>
+  <body>
+    <main id="stage">
+      <canvas id="scene" tabindex="0" role="img"></canvas>
+      <a class="home" href="../">← Experiments</a>
+    </main>
+    <form id="controls">
+      <h1>Environment</h1>
+      <label for="distance"><span>Candle</span><input id="distance" type="range" min="0" max="100" step="1" /></label>
+      <div id="buttons">
+        <button id="recast" type="button" class="main">New person</button>
+        <button id="undo" type="button">Undo</button>
+        <button id="copy" type="button">Copy link</button>
+      </div>
+    </form>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

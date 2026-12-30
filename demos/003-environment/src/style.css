@@ -1,0 +1,50 @@
+:root {
+  --ground: #0c0907;
+  --raised: #261d16;
+  --ink: #ebe0cf;
+  --quiet: #a3927d;
+  --warm: #dfa66c;
+  color-scheme: dark;
+  font: 15px/1.4 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+
+button {
+  font: inherit; color: var(--ink); background: var(--raised); border: 1px solid transparent; border-radius: 3px; padding: 7px 11px; cursor: pointer;
+  white-space: nowrap; touch-action: manipulation;
+}
+button:disabled { color: #6d6254; cursor: default; }
+button.main { background: var(--ink); color: var(--ground); }
+@media (hover: hover) {
+  button:hover:enabled { background: #35291f; }
+  button.main:hover:enabled { background: #fff6e6; }
+}
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+input { accent-color: var(--warm); }
+.home { color: var(--quiet); font-size: 14px; text-decoration: none; }
+.home:hover { color: var(--ink); text-decoration: underline; }
+h1 { margin: 0; font: 400 25px/1.15 'Iowan Old Style', Palatino, 'Palatino Linotype', Georgia, serif; letter-spacing: -0.01em; }
+
+#stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
+#scene:active { cursor: grabbing; }
+#scene:focus-visible { outline-offset: -4px; }
+#stage .home { position: absolute; left: 14px; top: 14px; padding: 7px 4px; }
+
+#controls { display: flex; align-items: center; justify-content: space-between; gap: 14px 32px; padding: 14px 20px; }
+#controls label { flex: 0 1 380px; display: flex; align-items: center; gap: 12px; }
+#distance { flex: 1; min-width: 0; margin: 0; height: 24px; }
+#buttons { display: flex; gap: 6px; }
+#failure { margin: auto; padding: 24px; max-width: 36em; }
+
+@media (max-width: 760px) {
+  h1 { display: none; }
+  #controls { flex-direction: column; align-items: stretch; padding: 10px 14px max(12px, env(safe-area-inset-bottom)); }
+  #controls label { flex: none; }
+  #buttons button { flex: 1 1 auto; }
+}
