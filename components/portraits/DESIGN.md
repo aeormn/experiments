@@ -42,6 +42,49 @@ scar should feel like part of someone's history, not a sticker.
 The look came from an earlier Rust version. Its painterly style was left out for
 now. The geometry and code here are new.
 
+## Large masses and small planes
+
+Artists learn heads from plane heads, sculptures cut into flat planes that show how light falls.
+The best known is John Asaro's *Planes of the Head*: one half has a few large planes, and the
+other has the same ones cut smaller. We use such heads **to test ours, not as a template.**
+
+- **Every small plane belongs to a large mass,** such as the front or the side of the face. Small
+  cuts add variety within it. The strongest contrasts belong where two masses meet, so the
+  head still reads when you squint.
+- **Spend cuts unevenly.** Many at the eyes, nose and mouth, few on the forehead, cheeks and jaw.
+- **Don't copy anyone's planes.** Teachers cut the same head differently, and most show one
+  ideal man. Copying him would pull everyone toward the same face.
+- **Some planes should break the rule.** If all obeyed, people would look bland again. A gaunt
+  cheek can be character.
+
+| Reference | What it is good for |
+|---|---|
+| John Asaro, *Planes of the Head* (1976) | How small planes sit inside large ones |
+| Andrew Loomis, *Drawing the Head and Hands* (1956) | The large masses: first front, side and bottom, then smaller planes |
+| George Bridgman | Heads as blocks and wedges, rougher than Loomis |
+| Uldis Zarins, [*Form of the Head and Neck*](https://anatomy4sculptors.com/blog/form-of-the-head-and-neck-book/) | How sex, age, ancestry and fat change the form. The same authors describe [building a head from large to small](https://anatomy4sculptors.com/blog/forming-the-head-simple-to-complex/) |
+| [3D Facial Norms](https://www.facebase.org/resources/human/facial_norms/notes/) | Real proportions, by sex and age. Only people of European descent, aged 3 to 40. For finding accidents, not for pulling faces to the average |
+| Jean-Antoine Houdon, [*Écorché*](https://www.getty.edu/publications/artists-things/things/ecorche/) | Muscles without skin, for the Anatomy experiment |
+| James Gurney, [*Plane Heads*](https://gurneyjourney.blogspot.com/2014/07/plane-heads.html) | A comparison of several plane heads |
+
+We know these from web pages and memory, and haven't studied the books. Statistical heads made
+from scans, such as FLAME, don't suit us: they aim for smooth, average realism.
+
+**First test (2026-12-30).** We drew 20 people with each large mass in one tone, and measured 300
+for planes that stand out from their mass.
+
+- **The large masses work.** Front, side and underside alone already read as a head. With eye
+  sockets, nose, mouth and cheeks added, people can be told apart.
+- **The spike beside the outer eye is a flaw.** Two bright slivers meet there in 83 to 99% of
+  people, at any age or weight, so it says nothing about the person. The temple folds inward.
+- **The dark wedge in front of the ear is mostly a flaw.** About 80% of thin and average people
+  have it from the side, at any age.
+- **The hollow cheek is character.** From the side, it goes from 98% of thin old people to none of
+  the heavy young ones. Keep it.
+- **Not a flaw:** strong contrast at the nose, eyelids, lips and corner of the forehead.
+
+A plane that stands out on everyone is a flaw. One that follows age or weight is character.
+
 ## A character has two parts
 
     genome -> expressed for a sex and an age -> life on top -> geometry -> picture
