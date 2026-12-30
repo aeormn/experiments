@@ -181,6 +181,8 @@ export class Head {
     for (const { points } of POLYGONS) {
       for (const side of [1, -1] as const) {
         const p = points.map((name) => this.at(name, side));
+        // As drawn: a quad folds at its first corner, so the order decides which way.
+        if (side === -1) p.reverse();
         for (let i = 1; i < p.length - 1; i++) this.triangles.push([p[0], p[i], p[i + 1]]);
       }
     }
