@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A whole carved person, standing or walking, whose proportions you can change." />
+    <meta name="theme-color" content="#16181d" />
+    <title>Body</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23d9a066' d='M6 1h4v4H6z'/><path fill='%238a8576' d='M4 5h8l-1 5H5z'/><path fill='%236b4a3a' d='M5 10h2v5H4zM9 10h2l1 5H9z'/></svg>" />
+  </head>
+  <body>
+    <main id="stage">
+      <canvas id="scene" tabindex="0" role="img"></canvas>
+      <a class="home" href="../">← Experiments</a>
+    </main>
+    <form id="panel" aria-label="Change this figure">
+      <h1>Body</h1>
+      <div class="choices">
+        <div class="pair" role="group" aria-label="Movement">
+          <button type="button" data-moving="0">Stand</button>
+          <button type="button" data-moving="1">Walk</button>
+        </div>
+        <div class="pair" role="group" aria-label="View">
+          <button type="button" data-near="0">Whole</button>
+          <button type="button" data-near="1">Face</button>
+        </div>
+      </div>
+      <div id="sliders"></div>
+      <div id="summary">
+        <output id="heads"></output>
+        <label><input id="outline" type="checkbox" />Silhouette</label>
+      </div>
+      <footer>
+        <button id="reset" type="button">Reset</button>
+        <button id="copy" type="button">Copy link</button>
+      </footer>
+    </form>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

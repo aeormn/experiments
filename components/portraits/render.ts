@@ -127,20 +127,28 @@ export interface View {
   yaw: number;
   /** Moves the camera to the right, whichever way the bust faces. */
   shift?: number;
+  /** How far away the camera stands. The picture shows as much, but a large subject needs more distance to look natural. */
+  distance?: number;
+}
+
+/** Anything that can be drawn: a bust, or a whole figure. */
+export interface Subject {
+  readonly group: THREE.Group;
+  turn(yaw: number): void;
 }
 
 export const PORTRAIT: Omit<View, 'yaw'> = { center: [0, -0.13, 0], reach: 1.76 };
 
 /** A built person, ready to draw from any side. */
-export class Sitter {
+export class Sitter implements Subject {
   private readonly bust: Bust;
   readonly body: THREE.Mesh;
   readonly eyes: THREE.Mesh;
   readonly group = new THREE.Group();
   private gaze = NaN;
 
-  constructor(person: Person, material: THREE.Material) {
-    this.bust = build(person);
+  constructor(person: Person, material: THREE.Material, dressed = true) {
+    this.bust = build(person, dressed);
     this.body = new THREE.Mesh(geometryOf(this.bust.body), material);
     this.eyes = new THREE.Mesh(new THREE.BufferGeometry(), material);
     this.group.add(this.body, this.eyes);
@@ -148,12 +156,17 @@ export class Sitter {
 
   turn(yaw: number): void {
     this.group.rotation.y = yaw;
+    this.look(yaw);
+    this.group.updateMatrixWorld(true);
+  }
+
+  /** Keeps the eyes on the viewer, for a head that is turned by `yaw`. */
+  look(yaw: number): void {
     if (yaw !== this.gaze) {
       this.eyes.geometry.dispose();
       this.eyes.geometry = geometryOf(buildEyes(this.bust.head, yaw));
       this.gaze = yaw;
     }
-    this.group.updateMatrixWorld(true);
   }
 
   dispose(): void {
@@ -182,6 +195,9 @@ export class Studio {
   private readonly backdrop = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(20, 1, 1, 30);
   private lamp: THREE.Camera | null = null;
+  private light: Light;
+  /** What a far light casts shadows around, and how far from its middle. */
+  private covered: { center: readonly [number, number, number]; half: number } = { center: [0, -0.4, 0], half: AROUND };
   private readonly shadow: THREE.WebGLRenderTarget;
   private readonly material: THREE.ShaderMaterial;
   private readonly wall: THREE.ShaderMaterial;
@@ -215,17 +231,19 @@ export class Studio {
     this.backdrop.add(quad);
     this.camera.layers.enable(1);
     this.scene.add(this.place);
+    this.light = light;
     this.shine(light);
   }
 
   /** Changes the light. This is cheap enough for every frame, as long as a flame stays a flame. */
   shine(light: Light): void {
+    this.light = light;
     const { key, fill, rim } = light;
     const { uniforms } = this.material;
     const flame = 'at' in key;
     let { lamp } = this;
     if (!lamp || flame !== lamp instanceof THREE.PerspectiveCamera) {
-      lamp = this.lamp = flame ? new THREE.PerspectiveCamera(90, 1, NEAR, FAR) : new THREE.OrthographicCamera(-2.7, 2.7, 2.7, -2.7, 1, 14);
+      lamp = this.lamp = flame ? new THREE.PerspectiveCamera(90, 1, NEAR, FAR) : new THREE.OrthographicCamera();
       this.material.defines = flame ? { FLAME: '', NEAR: NEAR.toFixed(2), FAR: FAR.toFixed(2) } : {};
       this.material.needsUpdate = true;
       // A flame's view is wider, so it needs more points.
@@ -244,8 +262,14 @@ export class Studio {
       }
     } else {
       uniforms.keyFrom.value.set(...key.from).normalize();
-      lamp.position.copy(uniforms.keyFrom.value).multiplyScalar(7).add(new THREE.Vector3(0, -0.4, 0));
-      lamp.lookAt(0, -0.4, 0);
+      const { center, half } = this.covered;
+      const size = half / AROUND;
+      lamp.position.copy(uniforms.keyFrom.value).multiplyScalar(7 * size).add(new THREE.Vector3(...center));
+      lamp.lookAt(...center);
+      if (lamp instanceof THREE.OrthographicCamera) {
+        Object.assign(lamp, { left: -half, right: half, top: half, bottom: -half, near: size, far: 14 * size });
+        lamp.updateProjectionMatrix();
+      }
     }
     lamp.updateMatrixWorld(true);
     uniforms.toLight.value.multiplyMatrices(lamp.projectionMatrix, lamp.matrixWorldInverse);
@@ -255,28 +279,37 @@ export class Studio {
     for (const [name, value] of Object.entries(values)) uniforms[name].value = value;
   }
 
+  /** Moves the shadows of a far light to something else than a bust. A smaller area has sharper ones. */
+  cover(center: readonly [number, number, number], half: number): void {
+    this.covered = { center, half };
+    this.shine(this.light);
+  }
+
   /** Something for the place, cut and lit like a person. */
   carve(mesh: Mesh): THREE.Mesh {
     return new THREE.Mesh(geometryOf(mesh), this.material);
   }
 
-  sitter(person: Person): Sitter {
-    return new Sitter(person, this.material);
+  sitter(person: Person, dressed = true): Sitter {
+    return new Sitter(person, this.material, dressed);
   }
 
-  private aim(sitter: Sitter, view: View, aspect: number): void {
+  private aim(sitter: Subject, view: View, aspect: number): void {
     sitter.turn(view.yaw);
     const center = new THREE.Vector3(...view.center).applyAxisAngle(new THREE.Vector3(0, 1, 0), view.yaw);
     // Narrow frames step back, so that the shoulders still fit.
     const reach = view.reach * Math.max(1, 0.8 / aspect);
+    const distance = view.distance ?? DISTANCE;
     this.camera.aspect = aspect;
-    this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(reach / DISTANCE));
-    this.camera.position.set(center.x + (view.shift ?? 0), center.y, DISTANCE);
+    this.camera.near = distance / 10;
+    this.camera.far = distance * 3;
+    this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(reach / distance));
+    this.camera.position.set(center.x + (view.shift ?? 0), center.y, distance);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld(true);
   }
 
-  private paint(sitter: Sitter, view: View, width: number, height: number, target: THREE.WebGLRenderTarget | null, hovered: Part | null): void {
+  private paint(sitter: Subject, view: View, width: number, height: number, target: THREE.WebGLRenderTarget | null, hovered: Part | null): void {
     const { renderer } = this;
     this.aim(sitter, view, width / height);
     this.scene.add(sitter.group);
@@ -297,7 +330,7 @@ export class Studio {
   }
 
   /** Draws a person on the visible canvas, at the given size in pixels. */
-  show(sitter: Sitter, view: View, width: number, height: number, hovered: Part | null = null): void {
+  show(sitter: Subject, view: View, width: number, height: number, hovered: Part | null = null): void {
     if (!width || !height) return;
     if (this.canvas.width !== width || this.canvas.height !== height) this.renderer.setSize(width, height, false);
     this.paint(sitter, view, width, height, null, hovered);
@@ -307,7 +340,7 @@ export class Studio {
    * Draws a person to another canvas. The pixels are read from memory, because
    * copying from a WebGL canvas gives the previous picture in Firefox on Android.
    */
-  picture(sitter: Sitter, view: View, output: HTMLCanvasElement): void {
+  picture(sitter: Subject, view: View, output: HTMLCanvasElement): void {
     const { width, height } = output;
     if (!width || !height) return;
     const target = this.target(width, height);

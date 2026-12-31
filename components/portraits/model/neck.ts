@@ -7,7 +7,7 @@ import { tone, type Mesh, type Part } from './mesh';
 import { add, clamp, lerp, mix, type V3 } from './vec';
 
 /** Half the width of the neck. */
-const widthOf = (face: Face): number => (face.male ? 0.455 : 0.32) * (1 + 0.1 * face.m('neck') + 0.05 * face.m('fat'));
+export const widthOf = (face: Face): number => (face.male ? 0.455 : 0.32) * (1 + 0.1 * face.m('neck') + 0.05 * face.m('fat'));
 
 const SIDES = 14;
 type Ring = readonly [y: number, z: number, width: number, depth: number];

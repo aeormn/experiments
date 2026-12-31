@@ -13,14 +13,15 @@ export interface Bust {
   body: Mesh;
 }
 
-export function build(person: Person): Bust {
+/** Without the tunic, the neck ends in an open rim, for a body to cover. */
+export function build(person: Person, dressed = true): Bust {
   const head = new Head(faceOf(person));
   const body = new Mesh();
   skin(body, head, stubble(head));
   ears(body, head);
   eyebrows(body, head);
   neck(body, head);
-  tunic(body, head);
+  if (dressed) tunic(body, head);
   lines(body, head);
   scar(body, head);
   beard(body, head);
